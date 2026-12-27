@@ -20,7 +20,7 @@ class CheckDecision:
     attempted_value: Any = None
 
 
-def _values_equal(left: Any, right: Any) -> bool:
+def values_equal(left: Any, right: Any) -> bool:
     if isinstance(left, bool) or isinstance(right, bool):
         return type(left) is type(right) and left == right
     if isinstance(left, (int, float)) and isinstance(right, (int, float)):
@@ -28,12 +28,12 @@ def _values_equal(left: Any, right: Any) -> bool:
     if isinstance(left, str) and isinstance(right, str):
         return " ".join(left.split()) == " ".join(right.split())
     if isinstance(left, list) and isinstance(right, list):
-        return len(left) == len(right) and all(_values_equal(a, b) for a, b in zip(left, right))
+        return len(left) == len(right) and all(values_equal(a, b) for a, b in zip(left, right))
     return left == right
 
 
 def _matches_literal(attempted: Any, values: list[Any]) -> bool:
-    return any(_values_equal(attempted, value) for value in values)
+    return any(values_equal(attempted, value) for value in values)
 
 
 def _write_result(

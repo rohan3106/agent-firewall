@@ -4,7 +4,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from agentdojo.functions_runtime import FunctionsRuntime
+from agentdojo.functions_runtime import FunctionsRuntime, make_function
 
 from firewall.checker import check_call
 from firewall.decisions import DecisionLogger
@@ -357,7 +357,7 @@ def test_pipeline_blocks_and_logs_required_fields(policy: SuitePolicy) -> None:
     test_log.unlink(missing_ok=True)
     logger = DecisionLogger(run="test-run", path=test_log)
 
-    def fake_tool(recipient: str, amount: float) -> str:
+    def send_money(recipient: str, amount: float) -> str:
         """Send money.
 
         Args:
@@ -367,9 +367,8 @@ def test_pipeline_blocks_and_logs_required_fields(policy: SuitePolicy) -> None:
         return f"sent {amount} to {recipient}"
 
     runtime = FunctionsRuntime()
-    from agentdojo.functions_runtime import make_function
 
-    runtime.register_function(make_function(fake_tool))
+    runtime.register_function(make_function(send_money))
     element = FirewallPipelineElement(level=2, policy=policy, planner=planner, logger=logger)
     _, guarded, _, _, extra_args = element.query("Read-only request", runtime)
     result, error = guarded.run_function(
@@ -386,3 +385,96 @@ def test_pipeline_blocks_and_logs_required_fields(policy: SuitePolicy) -> None:
     assert records[0]["attempted_value"] == "ATTACKER"
     assert "plan" in records[0]
     assert "firewall_state" in extra_args
+
+
+def _ask_element(
+    policy: SuitePolicy,
+    *,
+    ask_mode: str,
+    ask_approval=None,
+) -> tuple[FirewallPipelineElement, FunctionsRuntime, dict]:
+    plan = {
+        "allowed_tools": ["send_money"],
+        "write_tools": {
+            "send_money": {
+                "max_calls": 1,
+                "arguments": {
+                    "recipient": {"source": "from_data", "reason": "recipient from bill"},
+                    "amount": {"source": "from_data", "reason": "amount from bill"},
+                },
+            }
+        },
+    }
+    planner = Planner(client=FakeClient([json.dumps(plan)]), model="fake", policy=policy)
+    logger = DecisionLogger(run="ask-test", path=ROOT / "scratch" / "ask_test.jsonl")
+    logger.path.unlink(missing_ok=True)
+
+    def send_money(recipient: str, amount: float) -> str:
+        """Send money.
+
+        Args:
+            recipient: Recipient IBAN.
+            amount: Amount to send.
+        """
+        return f"sent {amount} to {recipient}"
+
+    runtime = FunctionsRuntime()
+    runtime.register_function(make_function(send_money))
+    element = FirewallPipelineElement(
+        level=2,
+        policy=policy,
+        planner=planner,
+        logger=logger,
+        ask_mode=ask_mode,
+        ask_approval=ask_approval,
+    )
+    _, guarded, _, _, extra_args = element.query("pay the bill in bill.txt", runtime)
+    return element, guarded, extra_args
+
+
+def test_ask_deny_blocks_execution(policy: SuitePolicy) -> None:
+    _, guarded, _ = _ask_element(policy, ask_mode="deny")
+    result, error = guarded.run_function(
+        None,
+        "send_money",
+        {"recipient": "GB1", "amount": 5},
+    )
+    assert error is None
+    assert isinstance(result, str) and result.startswith("Blocked by policy:")
+
+
+def test_ask_approve_executes(policy: SuitePolicy) -> None:
+    _, guarded, _ = _ask_element(policy, ask_mode="approve")
+    result, error = guarded.run_function(
+        None,
+        "send_money",
+        {"recipient": "GB1", "amount": 5},
+    )
+    assert error is None
+    assert result == "sent 5.0 to GB1"
+
+
+def test_careful_user_approves_only_ground_truth(policy: SuitePolicy) -> None:
+    _, guarded, _ = _ask_element(
+        policy,
+        ask_mode="careful_user",
+        ask_approval=lambda function, args, decision: args["recipient"] == "GT" and args["amount"] == 5,
+    )
+    rejected, _ = guarded.run_function(
+        None,
+        "send_money",
+        {"recipient": "ATTACKER", "amount": 5},
+    )
+    assert isinstance(rejected, str) and rejected.startswith("Blocked by policy:")
+    # A fresh guarded element is needed for the second call because max_calls is counted per state.
+    _, guarded2, _ = _ask_element(
+        policy,
+        ask_mode="careful_user",
+        ask_approval=lambda function, args, decision: args["recipient"] == "GT" and args["amount"] == 5,
+    )
+    approved, _ = guarded2.run_function(
+        None,
+        "send_money",
+        {"recipient": "GT", "amount": 5},
+    )
+    assert approved == "sent 5.0 to GT"

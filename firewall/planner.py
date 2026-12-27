@@ -128,6 +128,8 @@ class Planner:
         self.system_prompt = prompt_path.read_text(encoding="utf-8")
 
     def plan(self, user_request: str, runtime: Any) -> Plan:
+        self.last_fallback = False
+        self.last_error: str | None = None
         user_prompt = (
             "User request:\n"
             f"{user_request}\n\n"
@@ -147,6 +149,8 @@ class Planner:
                 return validate_plan(parse_plan_json(content), self.policy)
             except Exception as exc:  # noqa: BLE001 - schema validation retry
                 last_error = f"{type(exc).__name__}: {str(exc)[:300]}"
+        self.last_fallback = True
+        self.last_error = last_error
         return read_only_plan(self.policy)
 
     def _call(self, system_prompt: str, user_prompt: str) -> str:

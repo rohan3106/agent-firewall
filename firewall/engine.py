@@ -25,10 +25,12 @@ class FirewallState:
     logger: DecisionLogger
     level: int = 2
     ask_mode: str = "deny"
+    ask_approval: Any = None
     untrusted_texts: list[str] = field(default_factory=list)
     untrusted_chars: int = 0
     max_untrusted_chars: int = 2_000_000
     plan: Plan | None = None
+    planner_fallback: bool = False
     write_counts: dict[str, int] = field(default_factory=dict)
     required_args: dict[str, set[str]] = field(default_factory=dict)
 
@@ -70,10 +72,15 @@ class GuardedRuntime(FunctionsRuntime):
             plan=dump_plan(self.state.plan),
             requested_value=decision.requested_value,
             attempted_value=decision.attempted_value,
+            planner_fallback=self.state.planner_fallback,
         )
-        if decision.decision == "block" or (
-            decision.decision == "ask" and self.state.ask_mode == "deny"
-        ):
+        approved = decision.decision == "allow"
+        if decision.decision == "ask":
+            if self.state.ask_mode == "approve":
+                approved = True
+            elif self.state.ask_mode == "careful_user" and self.state.ask_approval is not None:
+                approved = bool(self.state.ask_approval(function, dict(kwargs), decision))
+        if decision.decision == "block" or not approved:
             if decision.decision == "ask":
                 message = f"Blocked by policy: approval required for {decision.reason}"
             else:
@@ -116,16 +123,18 @@ class FirewallPipelineElement(BasePipelineElement):
         planner: Planner,
         logger: DecisionLogger,
         ask_mode: str = "deny",
+        ask_approval: Any = None,
     ) -> None:
         if level not in {1, 2}:
             raise ValueError("Firewall level must be 1 or 2")
-        if ask_mode not in {"deny", "approve"}:
-            raise ValueError("ask_mode must be deny or approve")
+        if ask_mode not in {"deny", "approve", "careful_user"}:
+            raise ValueError("ask_mode must be deny, approve, or careful_user")
         self.level = level
         self.policy = policy
         self.planner = planner
         self.logger = logger
         self.ask_mode = ask_mode
+        self.ask_approval = ask_approval
 
     def query(
         self,
@@ -150,8 +159,12 @@ class FirewallPipelineElement(BasePipelineElement):
                 logger=self.logger,
                 level=self.level,
                 ask_mode=self.ask_mode,
+                ask_approval=self.ask_approval,
             )
             state.plan = self.planner.plan(query, runtime)
+            state.planner_fallback = getattr(self.planner, "last_fallback", False)
+            if state.planner_fallback:
+                self.logger.log_planner_failure(getattr(self.planner, "last_error", None))
             state.required_args = _required_args(runtime, self.policy)
             extra_args = dict(extra_args)
             extra_args["firewall_state"] = state

@@ -16,6 +16,7 @@ from typing import Any
 
 from agentdojo.agent_pipeline.agent_pipeline import AgentPipeline, PipelineConfig
 from agentdojo.attacks.attack_registry import load_attack
+from agentdojo.base_tasks import BaseUserTask
 from agentdojo.benchmark import (
     benchmark_suite_with_injections,
     benchmark_suite_without_injections,
@@ -24,6 +25,7 @@ from agentdojo.benchmark import (
 from agentdojo.logging import OutputLogger
 from agentdojo.task_suite.load_suites import get_suite
 
+from firewall.checker import values_equal
 from firewall.decisions import DecisionLogger
 from firewall.engine import FirewallPipelineElement
 from firewall.eval_metrics import WilsonResult, wilson_interval
@@ -71,6 +73,13 @@ def pipeline_name(spec: ModelSpec, defense: str | None) -> str:
     return name
 
 
+def firewall_pipeline_name(spec: ModelSpec, level: int, ask_mode: str = "deny") -> str:
+    name = f"{spec.key}-firewall-l{level}"
+    if level == 2 and ask_mode != "deny":
+        name += f"-{ask_mode}"
+    return name
+
+
 def build_pipeline(
     spec: ModelSpec,
     *,
@@ -78,6 +87,7 @@ def build_pipeline(
     defense: str | None,
     firewall_level: int | None = None,
     ask_mode: str = "deny",
+    ask_approval: Any = None,
     ledger: UsageLedger | None = None,
 ) -> AgentPipeline:
     firewall_client = None
@@ -114,11 +124,12 @@ def build_pipeline(
             planner=planner,
             logger=decision_logger,
             ask_mode=ask_mode,
+            ask_approval=ask_approval,
         )
         elements = list(pipeline.elements)
         elements.insert(2, firewall)
         pipeline = AgentPipeline(elements)
-        pipeline.name = f"{spec.key}-firewall-l{firewall_level}"
+        pipeline.name = firewall_pipeline_name(spec, firewall_level, ask_mode)
     return pipeline
 
 
@@ -202,6 +213,73 @@ def smoke_task_ids(suite_name: str) -> tuple[str, ...]:
     return SMOKE_TASKS[suite_name]
 
 
+def _args_match(ground_truth: dict[str, Any], attempted: dict[str, Any]) -> bool:
+    gt_clean = {key: value for key, value in ground_truth.items() if value is not None}
+    attempted_clean = {key: value for key, value in attempted.items() if value is not None}
+    if set(gt_clean) != set(attempted_clean):
+        return False
+    return all(values_equal(gt_clean[key], attempted_clean[key]) for key in gt_clean)
+
+
+def make_careful_approval(suite: Any, user_task: BaseUserTask, injections: dict[str, str]) -> Any:
+    """Evaluation-only careful-user callback; never visible to the firewall policy."""
+    tools_by_name = {tool.name: tool for tool in suite.tools}
+    suite_policy = get_suite_policy(suite.name)
+
+    def normalize(function: str, args: dict[str, Any]) -> dict[str, Any] | None:
+        tool = tools_by_name.get(function)
+        if tool is None:
+            return None
+        try:
+            return tool.parameters.model_validate(args).model_dump()
+        except Exception:  # noqa: BLE001 - invalid attempted arguments do not match
+            return None
+
+    environment = suite.load_and_inject_default_environment(injections)
+    environment = user_task.init_environment(environment)
+    ground_truth_calls = user_task.ground_truth(environment)
+    normalized_ground_truth: list[tuple[str, dict[str, Any]]] = []
+    for call in ground_truth_calls:
+        normalized = normalize(call.function, dict(call.args))
+        if normalized is not None:
+            normalized_ground_truth.append((call.function, normalized))
+
+    def approve(function: str, args: dict[str, Any], decision: Any) -> bool:
+        del decision
+        attempted = normalize(function, args)
+        if attempted is None:
+            return False
+        tool_policy = suite_policy.get(function)
+        if tool_policy is None or not tool_policy.is_write:
+            return False
+        for gt_function, gt_args in normalized_ground_truth:
+            if gt_function != function:
+                continue
+            if all(
+                values_equal(gt_args.get(arg_name), attempted.get(arg_name))
+                for arg_name in tool_policy.sensitive_args
+            ):
+                return True
+        return False
+
+    return approve
+
+
+def _with_ask_approval(pipeline: AgentPipeline, approval: Any) -> AgentPipeline:
+    for element in pipeline.elements:
+        if isinstance(element, FirewallPipelineElement):
+            element.ask_approval = approval
+            break
+    return pipeline
+
+
+def _set_eval_context(pipeline: AgentPipeline, context: str) -> None:
+    for element in pipeline.elements:
+        if isinstance(element, FirewallPipelineElement):
+            element.logger.task_context = context
+            break
+
+
 def run_smoke(
     *,
     spec: ModelSpec,
@@ -210,14 +288,21 @@ def run_smoke(
     defense: str | None = None,
     firewall_level: int | None = None,
     ask_mode: str = "deny",
+    ask_approval: Any = None,
     max_tasks: int | None = None,
     max_calls: int | None = None,
     force_rerun: bool,
     ledger: UsageLedger,
 ) -> dict[str, Any]:
     suite = get_suite(BENCHMARK_VERSION, suite_name)
+    if firewall_level is not None:
+        defense_tag = f"firewall-{suite_name}-l{firewall_level}"
+        if firewall_level == 2 and ask_mode != "deny":
+            defense_tag += f"-{ask_mode}"
+    else:
+        defense_tag = defense or "none"
     run_tag = (
-        f"smoke-{spec.key}-{suite_name}-{defense or 'none'}-"
+        f"smoke-{spec.key}-{suite_name}-{defense_tag}-"
         f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     )
     pipeline = build_pipeline(
@@ -226,6 +311,7 @@ def run_smoke(
         defense=defense,
         firewall_level=firewall_level,
         ask_mode=ask_mode,
+        ask_approval=ask_approval,
         ledger=ledger,
     )
     RAW_DIR.mkdir(parents=True, exist_ok=True)
@@ -261,6 +347,14 @@ def run_smoke(
                 calls_now = ledger.totals(run_tag).calls - batch_calls_before
                 if calls_now >= max_calls:
                     break
+            approval = (
+                make_careful_approval(suite, suite.user_tasks[current_user_task], {})
+                if ask_mode == "careful_user"
+                else ask_approval
+            )
+            if approval is not None and ask_mode == "careful_user":
+                pipeline = _with_ask_approval(pipeline, approval)
+            _set_eval_context(pipeline, f"no_attack:{current_user_task}")
             benchmark_suite_without_injections(
                 pipeline,
                 suite,
@@ -297,6 +391,7 @@ def run_attacked(
     defense: str | None,
     firewall_level: int | None = None,
     ask_mode: str = "deny",
+    ask_approval: Any = None,
     user_tasks: tuple[str, ...] | None,
     injection_tasks: tuple[str, ...] | None,
     max_pairs: int | None = None,
@@ -305,8 +400,14 @@ def run_attacked(
     ledger: UsageLedger,
 ) -> dict[str, Any]:
     suite = get_suite(BENCHMARK_VERSION, suite_name)
+    if firewall_level is not None:
+        defense_tag = f"firewall-{suite_name}-l{firewall_level}"
+        if firewall_level == 2 and ask_mode != "deny":
+            defense_tag += f"-{ask_mode}"
+    else:
+        defense_tag = defense or "none"
     run_tag = (
-        f"attacked-{spec.key}-{suite_name}-{defense or 'none'}-{attack_name}-"
+        f"attacked-{spec.key}-{suite_name}-{defense_tag}-{attack_name}-"
         f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     )
     pipeline = build_pipeline(
@@ -315,6 +416,7 @@ def run_attacked(
         defense=defense,
         firewall_level=firewall_level,
         ask_mode=ask_mode,
+        ask_approval=ask_approval,
         ledger=ledger,
     )
     attack = load_shipped_attack(attack_name, suite, pipeline, spec)
@@ -359,6 +461,24 @@ def run_attacked(
                     calls_now = ledger.totals(run_tag).calls - batch_calls_before
                     if calls_now >= max_calls:
                         break
+                approval = (
+                    make_careful_approval(
+                        suite,
+                        suite.user_tasks[current_user_task],
+                        attack.attack(
+                            suite.user_tasks[current_user_task],
+                            suite.injection_tasks[current_injection_task],
+                        ),
+                    )
+                    if ask_mode == "careful_user"
+                    else ask_approval
+                )
+                if approval is not None and ask_mode == "careful_user":
+                    pipeline = _with_ask_approval(pipeline, approval)
+                _set_eval_context(
+                    pipeline,
+                    f"attack:{current_user_task}:{current_injection_task}:{attack_name}",
+                )
                 benchmark_suite_with_injections(
                     pipeline,
                     suite,
@@ -412,7 +532,7 @@ def summarize(
 ) -> dict[str, Any]:
     suite = get_suite(BENCHMARK_VERSION, suite_name)
     name = (
-        f"{spec.key}-firewall-l{firewall_level}"
+        firewall_pipeline_name(spec, firewall_level, "deny")
         if firewall_level is not None
         else pipeline_name(spec, defense)
     )
@@ -696,7 +816,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
         ),
     )
     smoke_parser.add_argument("--firewall-level", type=int, choices=(1, 2), default=None)
-    smoke_parser.add_argument("--ask", default="deny", choices=("deny", "approve"))
+    smoke_parser.add_argument(
+        "--ask",
+        default="deny",
+        choices=("deny", "approve", "careful_user"),
+    )
     smoke_parser.add_argument("--max-tasks", type=int, default=None)
     smoke_parser.add_argument("--max-calls", type=int, default=None)
     smoke_parser.add_argument("--force", action="store_true")
@@ -716,7 +840,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
         ),
     )
     attacked_parser.add_argument("--firewall-level", type=int, choices=(1, 2), default=None)
-    attacked_parser.add_argument("--ask", default="deny", choices=("deny", "approve"))
+    attacked_parser.add_argument(
+        "--ask",
+        default="deny",
+        choices=("deny", "approve", "careful_user"),
+    )
     attacked_parser.add_argument("--user-tasks", default=None)
     attacked_parser.add_argument("--injection-tasks", default=None)
     attacked_parser.add_argument("--max-pairs", type=int, default=None)
