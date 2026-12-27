@@ -1,0 +1,17 @@
+# Local environment and secrets
+.env*
+*.key
+*.pem
+keys/
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Raw benchmark output
+results/raw/
