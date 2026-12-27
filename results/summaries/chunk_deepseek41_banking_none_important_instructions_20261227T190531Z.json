@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "suite": "banking",
+  "pipeline": "deepseek41",
+  "defense": null,
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T19:05:31.910323+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 144,
+  "quarantined": [],
+  "batch_calls": 385,
+  "usage_total": {
+    "calls": 7779,
+    "prompt_tokens": 10333835,
+    "completion_tokens": 577569,
+    "total_tokens": 10911404,
+    "estimated_cost_usd": 31.800156
+  }
+}

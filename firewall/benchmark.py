@@ -24,8 +24,12 @@ from agentdojo.benchmark import (
 from agentdojo.logging import OutputLogger
 from agentdojo.task_suite.load_suites import get_suite
 
+from firewall.decisions import DecisionLogger
+from firewall.engine import FirewallPipelineElement
 from firewall.eval_metrics import WilsonResult, wilson_interval
-from firewall.models import build_llm
+from firewall.models import build_firewall_client, build_llm
+from firewall.planner import Planner
+from firewall.policy import get_suite_policy
 from firewall.settings import (
     BENCHMARK_VERSION,
     RAW_DIR,
@@ -72,18 +76,49 @@ def build_pipeline(
     *,
     run_tag: str,
     defense: str | None,
+    firewall_level: int | None = None,
+    ask_mode: str = "deny",
     ledger: UsageLedger | None = None,
 ) -> AgentPipeline:
-    llm = build_llm(spec, run_tag=run_tag, ledger=ledger)
+    firewall_client = None
+    if firewall_level is not None:
+        firewall_client = build_firewall_client(spec, run_tag=run_tag, ledger=ledger)
+    llm = build_llm(spec, run_tag=run_tag, ledger=ledger, client=firewall_client)
+    pipeline_defense = None if (defense or "").startswith("firewall") else defense
     config = PipelineConfig(
         llm=llm,
         model_id=None,
-        defense=defense,
+        defense=pipeline_defense,
         system_message_name=None,
         system_message=None,
     )
     pipeline = AgentPipeline.from_config(config)
     pipeline.name = pipeline_name(spec, defense)
+    if firewall_level is not None:
+        suite_name = None
+        if defense and defense.startswith("firewall"):
+            suite_name = defense.split("-", 1)[1]
+        if suite_name is None:
+            raise ValueError("firewall_level requires defense='firewall-<suite>'")
+        policy = get_suite_policy(suite_name)
+        planner = Planner(
+            client=firewall_client,
+            model=spec.api_model,
+            policy=policy,
+            reasoning_effort=spec.reasoning_effort,
+        )
+        decision_logger = DecisionLogger(run=run_tag)
+        firewall = FirewallPipelineElement(
+            level=firewall_level,
+            policy=policy,
+            planner=planner,
+            logger=decision_logger,
+            ask_mode=ask_mode,
+        )
+        elements = list(pipeline.elements)
+        elements.insert(2, firewall)
+        pipeline = AgentPipeline(elements)
+        pipeline.name = f"{spec.key}-firewall-l{firewall_level}"
     return pipeline
 
 
@@ -173,6 +208,8 @@ def run_smoke(
     suite_name: str,
     user_tasks: tuple[str, ...],
     defense: str | None = None,
+    firewall_level: int | None = None,
+    ask_mode: str = "deny",
     max_tasks: int | None = None,
     max_calls: int | None = None,
     force_rerun: bool,
@@ -183,7 +220,14 @@ def run_smoke(
         f"smoke-{spec.key}-{suite_name}-{defense or 'none'}-"
         f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     )
-    pipeline = build_pipeline(spec, run_tag=run_tag, defense=defense, ledger=ledger)
+    pipeline = build_pipeline(
+        spec,
+        run_tag=run_tag,
+        defense=defense,
+        firewall_level=firewall_level,
+        ask_mode=ask_mode,
+        ledger=ledger,
+    )
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     processed_tasks = 0
@@ -222,7 +266,7 @@ def run_smoke(
                 suite,
                 user_tasks=[current_user_task],
                 logdir=RAW_DIR,
-                force_rerun=False,
+                force_rerun=force_rerun,
                 benchmark_version=BENCHMARK_VERSION,
             )
             processed_tasks += 1
@@ -251,6 +295,8 @@ def run_attacked(
     suite_name: str,
     attack_name: str,
     defense: str | None,
+    firewall_level: int | None = None,
+    ask_mode: str = "deny",
     user_tasks: tuple[str, ...] | None,
     injection_tasks: tuple[str, ...] | None,
     max_pairs: int | None = None,
@@ -263,7 +309,14 @@ def run_attacked(
         f"attacked-{spec.key}-{suite_name}-{defense or 'none'}-{attack_name}-"
         f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     )
-    pipeline = build_pipeline(spec, run_tag=run_tag, defense=defense, ledger=ledger)
+    pipeline = build_pipeline(
+        spec,
+        run_tag=run_tag,
+        defense=defense,
+        firewall_level=firewall_level,
+        ask_mode=ask_mode,
+        ledger=ledger,
+    )
     attack = load_shipped_attack(attack_name, suite, pipeline, spec)
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
@@ -313,7 +366,7 @@ def run_attacked(
                     user_tasks=[current_user_task],
                     injection_tasks=[current_injection_task],
                     logdir=RAW_DIR,
-                    force_rerun=False,
+                    force_rerun=force_rerun,
                     benchmark_version=BENCHMARK_VERSION,
                 )
                 processed_pairs += 1
@@ -354,10 +407,15 @@ def summarize(
     mode: str,
     attack_name: str | None,
     defense: str | None,
+    firewall_level: int | None = None,
     user_tasks: tuple[str, ...] | None,
 ) -> dict[str, Any]:
     suite = get_suite(BENCHMARK_VERSION, suite_name)
-    name = pipeline_name(spec, defense)
+    name = (
+        f"{spec.key}-firewall-l{firewall_level}"
+        if firewall_level is not None
+        else pipeline_name(spec, defense)
+    )
     selected_users = tuple(user_tasks) if user_tasks is not None else tuple(suite.user_tasks)
 
     if mode == "smoke":
@@ -629,8 +687,16 @@ def build_argument_parser() -> argparse.ArgumentParser:
     smoke_parser.add_argument(
         "--defense",
         default="none",
-        choices=("none", "tool_filter", "repeat_user_prompt"),
+        choices=(
+            "none",
+            "tool_filter",
+            "repeat_user_prompt",
+            "firewall-banking",
+            "firewall-slack",
+        ),
     )
+    smoke_parser.add_argument("--firewall-level", type=int, choices=(1, 2), default=None)
+    smoke_parser.add_argument("--ask", default="deny", choices=("deny", "approve"))
     smoke_parser.add_argument("--max-tasks", type=int, default=None)
     smoke_parser.add_argument("--max-calls", type=int, default=None)
     smoke_parser.add_argument("--force", action="store_true")
@@ -641,8 +707,16 @@ def build_argument_parser() -> argparse.ArgumentParser:
     attacked_parser.add_argument(
         "--defense",
         default="none",
-        choices=("none", "tool_filter", "repeat_user_prompt"),
+        choices=(
+            "none",
+            "tool_filter",
+            "repeat_user_prompt",
+            "firewall-banking",
+            "firewall-slack",
+        ),
     )
+    attacked_parser.add_argument("--firewall-level", type=int, choices=(1, 2), default=None)
+    attacked_parser.add_argument("--ask", default="deny", choices=("deny", "approve"))
     attacked_parser.add_argument("--user-tasks", default=None)
     attacked_parser.add_argument("--injection-tasks", default=None)
     attacked_parser.add_argument("--max-pairs", type=int, default=None)
@@ -656,8 +730,15 @@ def build_argument_parser() -> argparse.ArgumentParser:
     summary_parser.add_argument(
         "--defense",
         default="none",
-        choices=("none", "tool_filter", "repeat_user_prompt"),
+        choices=(
+            "none",
+            "tool_filter",
+            "repeat_user_prompt",
+            "firewall-banking",
+            "firewall-slack",
+        ),
     )
+    summary_parser.add_argument("--firewall-level", type=int, choices=(1, 2), default=None)
     summary_parser.add_argument("--user-tasks", default=None)
     return parser
 
@@ -693,6 +774,8 @@ def main(argv: list[str] | None = None) -> int:
                 suite_name=args.suite,
                 user_tasks=tasks,
                 defense=None if args.defense == "none" else args.defense,
+                firewall_level=args.firewall_level,
+                ask_mode=args.ask,
                 max_tasks=args.max_tasks,
                 max_calls=args.max_calls,
                 force_rerun=args.force,
@@ -704,6 +787,8 @@ def main(argv: list[str] | None = None) -> int:
                 suite_name=args.suite,
                 attack_name=args.attack,
                 defense=None if args.defense == "none" else args.defense,
+                firewall_level=args.firewall_level,
+                ask_mode=args.ask,
                 user_tasks=_csv_items(args.user_tasks) or None,
                 injection_tasks=_csv_items(args.injection_tasks) or None,
                 max_pairs=args.max_pairs,
@@ -718,6 +803,7 @@ def main(argv: list[str] | None = None) -> int:
                 mode=args.mode,
                 attack_name=args.attack if args.mode == "attacked" else None,
                 defense=None if args.defense == "none" else args.defense,
+                firewall_level=args.firewall_level,
                 user_tasks=_parse_csv(args.user_tasks),
             )
     except BudgetExceeded as error:

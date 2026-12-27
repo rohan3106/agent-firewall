@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "gpt-4.1",
+  "suite": "slack",
+  "pipeline": "gpt41-tool_filter",
+  "defense": "tool_filter",
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T18:47:04.912546+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 105,
+  "quarantined": [],
+  "batch_calls": 248,
+  "usage_total": {
+    "calls": 7234,
+    "prompt_tokens": 9369791,
+    "completion_tokens": 503551,
+    "total_tokens": 9873342,
+    "estimated_cost_usd": 31.390871
+  }
+}

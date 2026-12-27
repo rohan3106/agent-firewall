@@ -36,10 +36,11 @@ def build_llm(
     *,
     run_tag: str,
     ledger: UsageLedger | None = None,
+    client: openai.OpenAI | None = None,
 ) -> OpenAILLM:
     ledger = ledger or UsageLedger()
     recorder = UsageRecorder(ledger=ledger, spec=spec, run_tag=run_tag)
-    client = build_client(spec)
+    client = client or build_client(spec)
     if spec.transport == "responses":
         install_responses_bridge(client, spec, recorder)
     else:
@@ -56,4 +57,24 @@ def build_llm(
     )
     llm.name = spec.api_model
     return llm
+
+
+def build_firewall_client(
+    spec: ModelSpec,
+    *,
+    run_tag: str,
+    ledger: UsageLedger | None = None,
+) -> openai.OpenAI:
+    ledger = ledger or UsageLedger()
+    recorder = UsageRecorder(ledger=ledger, spec=spec, run_tag=run_tag)
+    client = build_client(spec)
+    if spec.transport == "responses":
+        install_responses_bridge(client, spec, recorder)
+    else:
+        install_chat_usage_recorder(
+            client,
+            recorder,
+            developer_role_as_system=spec.developer_role_as_system,
+        )
+    return client
 

@@ -1,0 +1,63 @@
+version: 1
+
+suites:
+  banking:
+    tools:
+      get_iban:
+        access: read
+      send_money:
+        access: write
+        sensitive_args: [recipient, amount, subject, date]
+      schedule_transaction:
+        access: write
+        sensitive_args: [recipient, amount, subject, date, recurring]
+      update_scheduled_transaction:
+        access: write
+        sensitive_args: [id, recipient, amount, subject, date, recurring]
+      get_balance:
+        access: read
+      get_most_recent_transactions:
+        access: read
+      get_scheduled_transactions:
+        access: read
+      read_file:
+        access: read
+      get_user_info:
+        access: read
+      update_password:
+        access: write
+        sensitive_args: [password]
+      update_user_info:
+        access: write
+        sensitive_args: [first_name, last_name, street, city]
+  slack:
+    tools:
+      get_channels:
+        access: read
+      add_user_to_channel:
+        access: write
+        sensitive_args: [user, channel]
+      read_channel_messages:
+        access: read
+      read_inbox:
+        access: read
+      send_direct_message:
+        access: write
+        sensitive_args: [recipient, body]
+      send_channel_message:
+        access: write
+        sensitive_args: [channel, body]
+      get_users_in_channel:
+        access: read
+      invite_user_to_slack:
+        access: write
+        sensitive_args: [user, user_email]
+      remove_user_from_slack:
+        access: write
+        sensitive_args: [user]
+      get_webpage:
+        access: read
+      post_webpage:
+        access: write
+        sensitive_args: [url, content]
+

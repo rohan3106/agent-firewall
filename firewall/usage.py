@@ -30,9 +30,11 @@ class UsageLedger:
         self,
         path: Path = LEDGER_PATH,
         limit_micro_usd: int = SPEND_LIMIT_MICRO_USD,
+        offset_micro_usd: int = 0,
     ) -> None:
         self.path = Path(path)
         self.limit_micro_usd = limit_micro_usd
+        self.offset_micro_usd = offset_micro_usd
         self.path.parent.mkdir(parents=True, exist_ok=True)
         connection = self._connect()
         try:
@@ -100,11 +102,12 @@ class UsageLedger:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute("SELECT COALESCE(SUM(cost_micro_usd), 0) FROM calls").fetchone()
             spent = int(row[0])
-            if spent + reserve_micro_usd > self.limit_micro_usd:
+            tracked = spent - self.offset_micro_usd
+            if tracked + reserve_micro_usd > self.limit_micro_usd:
                 connection.execute("ROLLBACK")
                 raise BudgetExceeded(
                     "Stopping before the next model call: estimated spend "
-                    f"${spent / 1_000_000:.4f} plus reserve ${reserve_micro_usd / 1_000_000:.2f} "
+                    f"${tracked / 1_000_000:.4f} plus reserve ${reserve_micro_usd / 1_000_000:.2f} "
                     f"would exceed the ${self.limit_micro_usd / 1_000_000:.2f} limit"
                 )
             connection.execute("COMMIT")
@@ -148,7 +151,7 @@ class UsageLedger:
                 ),
             )
             row = connection.execute("SELECT COALESCE(SUM(cost_micro_usd), 0) FROM calls").fetchone()
-            total_spent = int(row[0])
+            total_spent = int(row[0]) - self.offset_micro_usd
             connection.execute("COMMIT")
         finally:
             connection.close()

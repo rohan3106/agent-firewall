@@ -65,4 +65,6 @@ Azure OpenAI is used for GPT-4.1 and GPT-6.3 Astra. GPT-6.3 Astra rejects functi
 ## Phase status
 
 - Phase 1: complete; results in `reports/baseline.md`
-- Phase 2: not started; waits for `go`
+- Phase 2: firewall Level 1/2 implemented, tested (20/20), and 10-task banking no-attack check complete (6/10, 0 errors); `design-freeze` tag created before any attacked firewall run
+- Batch C: TyX baseline extension (DeepSeek V4.1 Flash, Kimi K3, Qwen 3.8 27B, Llama 3.3 70B) runs in background with a USD 60 cap
+- Phase 3: not started; waits for `go`
