@@ -15,3 +15,7 @@ venv/
 
 # Raw benchmark output
 results/raw/
+
+# Local scratch files
+scratch/
+*.log

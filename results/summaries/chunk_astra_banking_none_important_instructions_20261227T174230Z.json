@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "gpt-6.3-astra",
+  "suite": "banking",
+  "pipeline": "astra",
+  "defense": null,
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T17:42:30.931392+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 144,
+  "quarantined": [],
+  "batch_calls": 428,
+  "usage_total": {
+    "calls": 5723,
+    "prompt_tokens": 7955728,
+    "completion_tokens": 431639,
+    "total_tokens": 8387367,
+    "estimated_cost_usd": 22.733383
+  }
+}

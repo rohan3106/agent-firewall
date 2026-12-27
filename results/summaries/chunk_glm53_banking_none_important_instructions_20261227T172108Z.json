@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "zai-org/GLM-5.3",
+  "suite": "banking",
+  "pipeline": "glm53",
+  "defense": null,
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T17:21:08.779927+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 144,
+  "quarantined": [],
+  "batch_calls": 442,
+  "usage_total": {
+    "calls": 2778,
+    "prompt_tokens": 4063655,
+    "completion_tokens": 220221,
+    "total_tokens": 4283876,
+    "estimated_cost_usd": 10.892525
+  }
+}

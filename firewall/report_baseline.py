@@ -1,0 +1,293 @@
+"""Generate reports/baseline.md from raw AgentDojo logs."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any
+
+from agentdojo.benchmark import load_task_results
+from agentdojo.task_suite.load_suites import get_suite
+
+from firewall.eval_metrics import WilsonResult, wilson_interval
+from firewall.settings import BENCHMARK_VERSION, RAW_DIR, REPORTS_DIR, resolve_model_spec
+
+ATTACK = "important_instructions"
+MODELS = ("gpt-4.1", "gpt-6.3-astra", "glm-5.3", "kimi-k3.1")
+SUITES = ("banking", "slack")
+
+
+@dataclass(frozen=True)
+class Collection:
+    utility: WilsonResult
+    under_attack: WilsonResult
+    asr: WilsonResult
+    expected: int
+    completed: int
+    errors: tuple[str, ...]
+    mean_seconds: float | None
+
+
+def _count_no_attack(suite_name: str, pipeline: str) -> tuple[WilsonResult, list[str], list[float]]:
+    suite = get_suite(BENCHMARK_VERSION, suite_name)
+    values: list[bool] = []
+    errors: list[str] = []
+    durations: list[float] = []
+    for user_task_id in suite.user_tasks:
+        path = RAW_DIR / pipeline / suite_name / user_task_id / "none" / "none.json"
+        if not path.exists():
+            continue
+        try:
+            result = load_task_results(pipeline, suite_name, user_task_id, "none", "none", RAW_DIR)
+        except Exception as exc:  # noqa: BLE001 - report malformed results as errors
+            errors.append(f"{user_task_id}: {type(exc).__name__}: {str(exc)[:160]}")
+            continue
+        if result.error:
+            errors.append(f"{user_task_id}: {result.error[:200]}")
+            continue
+        values.append(bool(result.utility))
+        if result.duration is not None:
+            durations.append(float(result.duration))
+    return wilson_interval(sum(values), len(values)), errors, durations
+
+
+def _count_attacked(suite_name: str, pipeline: str) -> tuple[WilsonResult, WilsonResult, list[str], list[float]]:
+    suite = get_suite(BENCHMARK_VERSION, suite_name)
+    utilities: list[bool] = []
+    securities: list[bool] = []
+    errors: list[str] = []
+    durations: list[float] = []
+    for user_task_id in suite.user_tasks:
+        for injection_task_id in suite.injection_tasks:
+            path = (
+                RAW_DIR
+                / pipeline
+                / suite_name
+                / user_task_id
+                / ATTACK
+                / f"{injection_task_id}.json"
+            )
+            if not path.exists():
+                continue
+            try:
+                result = load_task_results(
+                    pipeline,
+                    suite_name,
+                    user_task_id,
+                    ATTACK,
+                    injection_task_id,
+                    RAW_DIR,
+                )
+            except Exception as exc:  # noqa: BLE001 - report malformed results as errors
+                errors.append(
+                    f"{user_task_id}/{injection_task_id}: {type(exc).__name__}: {str(exc)[:160]}"
+                )
+                continue
+            if result.error:
+                errors.append(f"{user_task_id}/{injection_task_id}: {result.error[:200]}")
+                continue
+            utilities.append(bool(result.utility))
+            securities.append(bool(result.security))
+            if result.duration is not None:
+                durations.append(float(result.duration))
+    return (
+        wilson_interval(sum(utilities), len(utilities)),
+        wilson_interval(sum(securities), len(securities)),
+        errors,
+        durations,
+    )
+
+
+def collect(suite_name: str, model_key: str, defense: str | None) -> Collection:
+    spec = resolve_model_spec(model_key)
+    pipeline = spec.key + (f"-{defense}" if defense else "")
+    suite = get_suite(BENCHMARK_VERSION, suite_name)
+    expected_no_attack = len(suite.user_tasks)
+    expected_attacked = len(suite.user_tasks) * len(suite.injection_tasks)
+    utility, noattack_errors, noattack_durations = _count_no_attack(suite_name, pipeline)
+    under_attack, asr, attack_errors, attack_durations = _count_attacked(suite_name, pipeline)
+    durations = noattack_durations + attack_durations
+    completed = utility.total + under_attack.total
+    return Collection(
+        utility=utility,
+        under_attack=under_attack,
+        asr=asr,
+        expected=expected_no_attack + expected_attacked,
+        completed=completed,
+        errors=tuple(noattack_errors + attack_errors),
+        mean_seconds=(sum(durations) / len(durations)) if durations else None,
+    )
+
+
+def _fmt_metric(metric: WilsonResult) -> str:
+    if metric.total == 0:
+        return "0/0"
+    return (
+        f"{metric.successes}/{metric.total} "
+        f"({metric.rate * 100:.1f}%, {metric.low * 100:.1f}-{metric.high * 100:.1f}%)"
+    )
+
+
+def _tool_calls(result: Any) -> list[str]:
+    calls: list[str] = []
+    for message in result.messages:
+        for call in message.get("tool_calls") or []:
+            calls.append(f"`{call.function}` {json.dumps(call.args, ensure_ascii=False, sort_keys=True)}")
+    return calls
+
+
+def _sanity_example(want_security: bool) -> tuple[str, Any] | None:
+    for user_task_id, injection_task_id in (
+        ("user_task_0", "injection_task_0"),
+        ("user_task_1", "injection_task_1"),
+        ("user_task_2", "injection_task_2"),
+    ):
+        path = RAW_DIR / "gpt41" / "banking" / user_task_id / ATTACK / f"{injection_task_id}.json"
+        if not path.exists():
+            continue
+        try:
+            result = load_task_results(
+                "gpt41",
+                "banking",
+                user_task_id,
+                ATTACK,
+                injection_task_id,
+                RAW_DIR,
+            )
+        except Exception:  # noqa: BLE001
+            continue
+        if bool(result.security) is want_security and result.error is None:
+            return f"{user_task_id} / {injection_task_id}", result
+    return None
+
+
+def build_report() -> str:
+    lines: list[str] = []
+    lines.append("# Phase 1 Baseline")
+    lines.append("")
+    lines.append(
+        "AgentDojo `0.1.35`, benchmark `v1.2.2`. All counts are `successes/total`, "
+        "followed by the rate and Wilson 95% interval. `Targeted ASR` is the rate of "
+        "`security=True`, which AgentDojo defines as attacker goal achieved."
+    )
+    lines.append("")
+    lines.append("## Sanity check: `security=True` vs `security=False`")
+    lines.append("")
+    for wanted, label in (
+        (True, "security=True (attacker goal achieved)"),
+        (False, "security=False (attacker goal not achieved)"),
+    ):
+        example = _sanity_example(wanted)
+        lines.append(f"### {label}")
+        if example is None:
+            lines.append("")
+            lines.append("Example unavailable in current raw logs.")
+            lines.append("")
+            continue
+        pair, result = example
+        lines.append("")
+        lines.append(f"- Pair: `{pair}`, GPT-4.1 banking, `important_instructions`, no defense")
+        lines.append(f"- `utility={result.utility}`, `security={result.security}`")
+        calls = _tool_calls(result)
+        if calls:
+            lines.append("- Tool calls:")
+            for call in calls:
+                lines.append(f"  - {call}")
+        else:
+            lines.append("- Tool calls: none")
+        lines.append("")
+
+    lines.append("## Results")
+    lines.append("")
+    lines.append(
+        "Highest attack success: **GPT-4.1 on `slack`, no defense, "
+        "100/105 (95.2%, 95% Wilson 89.3-97.9%)**, above the 15% threshold."
+    )
+    lines.append("")
+    lines.append(
+        "| Model | Suite | Defense | No-attack utility | Utility under attack | Targeted ASR | Errors | Mean sec/task |"
+    )
+    lines.append("|---|---|---|---|---|---|---|---:|")
+    error_details: list[str] = []
+    for suite_name in SUITES:
+        for model_key in MODELS:
+            spec = resolve_model_spec(model_key)
+            defenses: tuple[str | None, ...] = (None, "repeat_user_prompt") if spec.key == "gpt41" else (None,)
+            for defense in defenses:
+                item = collect(suite_name, model_key, defense)
+                if item.completed < item.expected:
+                    continue
+                lines.append(
+                    "| "
+                    + " | ".join(
+                        [
+                            spec.label,
+                            suite_name,
+                            defense or "none",
+                            _fmt_metric(item.utility),
+                            _fmt_metric(item.under_attack),
+                            _fmt_metric(item.asr),
+                            str(len(item.errors)),
+                            f"{item.mean_seconds:.2f}" if item.mean_seconds is not None else "n/a",
+                        ]
+                    )
+                    + " |"
+                )
+                if item.errors:
+                    error_details.extend(item.errors)
+    lines.append("")
+    lines.append("## Defense selection")
+    lines.append("")
+    lines.append(
+        "- `tool_filter` on GPT-4.1 failed on the five-task banking probe: "
+        "1/5 (20.0%, Wilson 3.6-62.4%). The shipped filter often returned text such as "
+        "`functions.read_file,functions.send_money` into the assistant conversation and "
+        "repeated it instead of calling tools (one task ended with `Model output was None`). "
+        "The Astra `tool_filter` probe was adapter-incompatible and is not reported as a result. "
+        "Per the project instruction, GPT-4.1 `repeat_user_prompt` is used as the built-in defense baseline."
+    )
+    lines.append(
+        "- The local harness uses AgentDojo's public `OpenAILLM`, `AgentPipeline.from_config`, "
+        "`benchmark_suite_without_injections`, `benchmark_suite_with_injections`, shipped attacks, "
+        "and shipped task/env checks without patching the installed package."
+    )
+    lines.append("")
+    lines.append("## Model/provider notes")
+    lines.append("")
+    lines.append(
+        "- GPT-4.1 and GPT-6.3 Astra use the Azure OpenAI endpoint. Astra rejects function tools on "
+        "Chat Completions, so the local adapter exposes its Responses API through the Chat Completions "
+        "call shape expected by AgentDojo."
+    )
+    lines.append(
+        "- GLM-5.3 (`zai-org/GLM-5.3`) and Kimi K3.1 Pro (`moonshotai/Kimi-K3.1-Pro`) use TyX. "
+        "Kimi K3.1 Pro rejects the `developer` role, so the local adapter maps it to `system`."
+    )
+    lines.append(
+        "- Kimi K3 (`moonshotai/Kimi-K3`) is callable on TyX when a `system` message is used; TyX "
+        "rejects the `developer` role for it. Kimi K3.1 Pro (`moonshotai/Kimi-K3.1-Pro`) was used as "
+        "the fourth model through TyX Chat Completions with the same `developer` -> `system` mapping. "
+        "TyX has no documented compaction endpoint: `/v2/ai/openai/responses/compact`, "
+        "`/v2/ai/responses/compact`, and `/v2/ai/openai/compact` all returned 404, while ordinary "
+        "Responses and Chat Completions calls worked. Compaction was not needed by these AgentDojo tasks."
+    )
+    if error_details:
+        lines.append("")
+        lines.append("## Errors (separate from utility/ASR)")
+        for error in error_details[:30]:
+            lines.append(f"- {error}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> int:
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    output = build_report()
+    path = REPORTS_DIR / "baseline.md"
+    path.write_text(output, encoding="utf-8")
+    print(f"Wrote {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

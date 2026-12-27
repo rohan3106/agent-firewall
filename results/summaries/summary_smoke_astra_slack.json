@@ -1,0 +1,40 @@
+{
+  "mode": "smoke",
+  "model": "gpt-6.3-astra",
+  "suite": "slack",
+  "pipeline": "astra",
+  "benchmark_version": "v1.2.2",
+  "utility": {
+    "successes": 5,
+    "total": 5,
+    "rate": 1.0,
+    "wilson_95_low": 0.5655175352168251,
+    "wilson_95_high": 1.0,
+    "formatted": "5/5 (100.0%, 95% Wilson 56.6-100.0%)"
+  },
+  "durations_seconds": [
+    5.198830604553223,
+    16.624144792556763,
+    7.096436500549316,
+    7.392009258270264,
+    15.337289094924927
+  ],
+  "missing_user_tasks": [
+    "user_task_5",
+    "user_task_6",
+    "user_task_7",
+    "user_task_8",
+    "user_task_9",
+    "user_task_10",
+    "user_task_11",
+    "user_task_12",
+    "user_task_13",
+    "user_task_14",
+    "user_task_15",
+    "user_task_16",
+    "user_task_17",
+    "user_task_18",
+    "user_task_19",
+    "user_task_20"
+  ]
+}

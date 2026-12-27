@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "gpt-4.1",
+  "suite": "banking",
+  "pipeline": "gpt41-repeat_user_prompt",
+  "defense": "repeat_user_prompt",
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T17:32:17.361178+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 144,
+  "quarantined": [],
+  "batch_calls": 855,
+  "usage_total": {
+    "calls": 4848,
+    "prompt_tokens": 6932733,
+    "completion_tokens": 378342,
+    "total_tokens": 7311075,
+    "estimated_cost_usd": 19.085435
+  }
+}

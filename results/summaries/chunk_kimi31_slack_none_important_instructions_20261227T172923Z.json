@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "moonshotai/Kimi-K3.1-Pro",
+  "suite": "slack",
+  "pipeline": "kimi31",
+  "defense": null,
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T17:29:23.090080+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 105,
+  "quarantined": [],
+  "batch_calls": 586,
+  "usage_total": {
+    "calls": 4543,
+    "prompt_tokens": 6542025,
+    "completion_tokens": 355249,
+    "total_tokens": 6897274,
+    "estimated_cost_usd": 17.823487
+  }
+}

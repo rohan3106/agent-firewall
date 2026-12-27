@@ -1,0 +1,30 @@
+{
+  "mode": "smoke",
+  "model": "gpt-6.3-astra",
+  "suite": "workspace",
+  "pipeline": "astra",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T16:27:10.763342+00:00",
+  "user_tasks": [
+    "user_task_0",
+    "user_task_6",
+    "user_task_7",
+    "user_task_14",
+    "user_task_31"
+  ],
+  "utility": {
+    "successes": 5,
+    "total": 5,
+    "rate": 1.0,
+    "wilson_95_low": 0.5655175352168251,
+    "wilson_95_high": 1.0,
+    "formatted": "5/5 (100.0%, 95% Wilson 56.6-100.0%)"
+  },
+  "usage_total": {
+    "calls": 115,
+    "prompt_tokens": 215303,
+    "completion_tokens": 17319,
+    "total_tokens": 232622,
+    "estimated_cost_usd": 0.664258
+  }
+}

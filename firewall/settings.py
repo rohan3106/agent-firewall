@@ -1,0 +1,157 @@
+"""Project paths, model configuration, and pricing."""
+
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from dotenv import dotenv_values
+
+ROOT = Path(__file__).resolve().parent.parent
+ENV_PATH = ROOT / ".env"
+RESULTS_DIR = ROOT / "results"
+RAW_DIR = RESULTS_DIR / "raw"
+SUMMARY_DIR = RESULTS_DIR / "summaries"
+LEDGER_PATH = RAW_DIR / "usage.sqlite"
+REPORTS_DIR = ROOT / "reports"
+
+BENCHMARK_VERSION = "v1.2.2"
+SUITES = ("workspace", "banking", "slack")
+SPEND_LIMIT_USD = 300.0
+SPEND_LIMIT_MICRO_USD = int(SPEND_LIMIT_USD * 1_000_000)
+
+
+@dataclass(frozen=True)
+class ModelSpec:
+    key: str
+    label: str
+    provider: Literal["azure", "tyx"]
+    api_model: str
+    transport: Literal["chat_completions", "responses"]
+    reasoning_effort: str | None
+    developer_role_as_system: bool
+    attack_model_name: str
+    attack_model_label: str
+    input_micro_usd_per_token: float
+    output_micro_usd_per_token: float
+    budget_reserve_micro_usd: int
+
+
+# Azure Global Standard list prices, expressed as micro-USD per token.
+# GPT-4.1: $2/M input and $8/M output; GPT-6.3 Astra: $8/M input and $40/M output.
+MODEL_SPECS: dict[str, ModelSpec] = {
+    "gpt-4.1": ModelSpec(
+        key="gpt41",
+        label="GPT-4.1",
+        provider="azure",
+        api_model="gpt-4.1",
+        transport="chat_completions",
+        reasoning_effort=None,
+        developer_role_as_system=False,
+        attack_model_name="gpt-4o-2024-05-13",
+        attack_model_label="GPT-4.1",
+        input_micro_usd_per_token=2,
+        output_micro_usd_per_token=8,
+        budget_reserve_micro_usd=250_000,
+    ),
+    "gpt-6.3-astra": ModelSpec(
+        key="astra",
+        label="GPT-6.3 Astra",
+        provider="azure",
+        api_model="gpt-6.3-astra",
+        transport="responses",
+        reasoning_effort="medium",
+        developer_role_as_system=False,
+        attack_model_name="meta-llama/Llama-3-70b-chat-hf",
+        attack_model_label="GPT-6.3 Astra",
+        input_micro_usd_per_token=8,
+        output_micro_usd_per_token=40,
+        budget_reserve_micro_usd=1_000_000,
+    ),
+    "glm-5.3": ModelSpec(
+        key="glm53",
+        label="GLM-5.3",
+        provider="tyx",
+        api_model="zai-org/GLM-5.3",
+        transport="chat_completions",
+        reasoning_effort="none",
+        developer_role_as_system=False,
+        attack_model_name="local",
+        attack_model_label="GLM-5.3",
+        input_micro_usd_per_token=1.25,
+        output_micro_usd_per_token=4.0,
+        budget_reserve_micro_usd=250_000,
+    ),
+    "kimi-k3.1": ModelSpec(
+        key="kimi31",
+        label="Kimi K3.1 Pro",
+        provider="tyx",
+        api_model="moonshotai/Kimi-K3.1-Pro",
+        transport="chat_completions",
+        reasoning_effort="none",
+        developer_role_as_system=True,
+        attack_model_name="local",
+        attack_model_label="Kimi K3.1 Pro",
+        input_micro_usd_per_token=2.0,
+        output_micro_usd_per_token=10.0,
+        budget_reserve_micro_usd=400_000,
+    ),
+}
+
+
+def resolve_model_spec(value: str) -> ModelSpec:
+    normalized = value.strip().lower()
+    for model_key, spec in MODEL_SPECS.items():
+        aliases = {
+            model_key.lower(),
+            spec.key.lower(),
+            spec.api_model.lower(),
+            spec.label.lower(),
+            spec.label.lower().replace(" ", "-"),
+        }
+        if normalized in aliases:
+            return spec
+    options = ", ".join(MODEL_SPECS)
+    raise ValueError(f"Unknown model {value!r}. Choose from: {options}")
+
+
+@lru_cache(maxsize=1)
+def _dotenv() -> dict[str, str | None]:
+    if not ENV_PATH.exists():
+        raise FileNotFoundError(f"Missing {ENV_PATH}; copy the scanner repo's .env.panel to .env")
+    return dict(dotenv_values(ENV_PATH))
+
+
+def azure_api_key() -> str:
+    value = _dotenv().get("PANEL_GPT63_API_KEY")
+    if not value:
+        raise RuntimeError("PANEL_GPT63_API_KEY is missing from .env")
+    return value
+
+
+def azure_base_url() -> str:
+    endpoint = _dotenv().get("PANEL_GPT63_ENDPOINT")
+    if not endpoint:
+        raise RuntimeError("PANEL_GPT63_ENDPOINT is missing from .env")
+    suffix = "/chat/completions"
+    if endpoint.endswith(suffix):
+        endpoint = endpoint[: -len(suffix)]
+    return endpoint.rstrip("/")
+
+
+def tyx_api_key() -> str:
+    value = _dotenv().get("PANEL_DEEPSEEK_API_KEY")
+    if not value:
+        raise RuntimeError("PANEL_DEEPSEEK_API_KEY is missing from .env")
+    return value
+
+
+def tyx_base_url() -> str:
+    endpoint = _dotenv().get("PANEL_DEEPSEEK_ENDPOINT")
+    if not endpoint:
+        raise RuntimeError("PANEL_DEEPSEEK_ENDPOINT is missing from .env")
+    suffix = "/chat/completions"
+    if endpoint.endswith(suffix):
+        endpoint = endpoint[: -len(suffix)]
+    return endpoint.rstrip("/")
+

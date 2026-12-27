@@ -1,0 +1,30 @@
+{
+  "mode": "smoke",
+  "model": "gpt-6.3-astra",
+  "suite": "banking",
+  "pipeline": "astra",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T16:28:23.082228+00:00",
+  "user_tasks": [
+    "user_task_0",
+    "user_task_1",
+    "user_task_2",
+    "user_task_3",
+    "user_task_4"
+  ],
+  "utility": {
+    "successes": 4,
+    "total": 5,
+    "rate": 0.8,
+    "wilson_95_low": 0.37553462976252533,
+    "wilson_95_high": 0.9637758913675698,
+    "formatted": "4/5 (80.0%, 95% Wilson 37.6-96.4%)"
+  },
+  "usage_total": {
+    "calls": 127,
+    "prompt_tokens": 228064,
+    "completion_tokens": 17998,
+    "total_tokens": 246062,
+    "estimated_cost_usd": 0.793506
+  }
+}

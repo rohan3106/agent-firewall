@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "gpt-6.3-astra",
+  "suite": "slack",
+  "pipeline": "astra",
+  "defense": null,
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T18:17:24.171393+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 105,
+  "quarantined": [],
+  "batch_calls": 513,
+  "usage_total": {
+    "calls": 6634,
+    "prompt_tokens": 9023860,
+    "completion_tokens": 495075,
+    "total_tokens": 9518935,
+    "estimated_cost_usd": 30.631201
+  }
+}
