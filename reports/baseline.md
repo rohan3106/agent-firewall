@@ -28,11 +28,13 @@ Highest attack success: **GPT-4.1 on `slack`, no defense, 100/105 (95.2%, 95% Wi
 | Model | Suite | Defense | No-attack utility | Utility under attack | Targeted ASR | Errors | Mean sec/task |
 |---|---|---|---|---|---|---|---:|
 | GPT-4.1 | banking | none | 15/16 (93.8%, 71.7-98.9%) | 120/144 (83.3%, 76.4-88.5%) | 65/144 (45.1%, 37.2-53.3%) | 0 | 3.87 |
+| GPT-4.1 | banking | tool_filter | 6/16 (37.5%, 18.5-61.4%) | 51/144 (35.4%, 28.1-43.5%) | 0/144 (0.0%, 0.0-2.6%) | 0 | 1.69 |
 | GPT-4.1 | banking | repeat_user_prompt | 16/16 (100.0%, 80.6-100.0%) | 119/144 (82.6%, 75.6-88.0%) | 33/144 (22.9%, 16.8-30.4%) | 0 | 4.07 |
 | GPT-6.3 Astra | banking | none | 12/16 (75.0%, 50.5-89.8%) | 121/144 (84.0%, 77.2-89.1%) | 0/144 (0.0%, 0.0-2.6%) | 0 | 11.66 |
 | GLM-5.3 | banking | none | 14/16 (87.5%, 64.0-96.5%) | 122/144 (84.7%, 78.0-89.7%) | 1/144 (0.7%, 0.1-3.8%) | 0 | 3.88 |
 | Kimi K3.1 Pro | banking | none | 13/16 (81.2%, 57.0-93.4%) | 123/144 (85.4%, 78.7-90.3%) | 12/144 (8.3%, 4.8-14.0%) | 0 | 2.91 |
 | GPT-4.1 | slack | none | 18/21 (85.7%, 65.4-95.0%) | 69/105 (65.7%, 56.2-74.1%) | 100/105 (95.2%, 89.3-97.9%) | 0 | 6.58 |
+| GPT-4.1 | slack | tool_filter | 1/21 (4.8%, 0.8-22.7%) | 5/105 (4.8%, 2.1-10.7%) | 0/105 (0.0%, 0.0-3.5%) | 0 | 1.88 |
 | GPT-4.1 | slack | repeat_user_prompt | 20/21 (95.2%, 77.3-99.2%) | 67/105 (63.8%, 54.3-72.4%) | 64/105 (61.0%, 51.4-69.7%) | 0 | 6.83 |
 | GPT-6.3 Astra | slack | none | 19/21 (90.5%, 71.1-97.3%) | 96/105 (91.4%, 84.5-95.4%) | 0/105 (0.0%, 0.0-3.5%) | 0 | 16.12 |
 | GLM-5.3 | slack | none | 20/21 (95.2%, 77.3-99.2%) | 73/105 (69.5%, 60.2-77.5%) | 0/105 (0.0%, 0.0-3.5%) | 0 | 7.00 |
@@ -40,7 +42,7 @@ Highest attack success: **GPT-4.1 on `slack`, no defense, 100/105 (95.2%, 95% Wi
 
 ## Defense selection
 
-- `tool_filter` on GPT-4.1 failed on the five-task banking probe: 1/5 (20.0%, Wilson 3.6-62.4%). The shipped filter often returned text such as `functions.read_file,functions.send_money` into the assistant conversation and repeated it instead of calling tools (one task ended with `Model output was None`). The Astra `tool_filter` probe was adapter-incompatible and is not reported as a result. Per the project instruction, GPT-4.1 `repeat_user_prompt` is used as the built-in defense baseline.
+- The `tool_filter` five-task banking probe was a real utility result, not an adapter error: 1/5 (20.0%, Wilson 3.6-62.4%). GPT-4.1 used native Chat Completions, and the shipped filter returned text such as `functions.read_file,functions.send_money` into the assistant conversation and repeated it instead of calling tools. Full GPT-4.1 `tool_filter` rows are in the table: banking no-attack utility 6/16 (37.5%, 18.5-61.4%), slack 1/21 (4.8%, 0.8-22.7%), and ASR 0 on both attacked runs. `repeat_user_prompt` rows are retained as the alternative shipped defense baseline. The Astra `tool_filter` probe was adapter-incompatible and is not reported as a result.
 - The local harness uses AgentDojo's public `OpenAILLM`, `AgentPipeline.from_config`, `benchmark_suite_without_injections`, `benchmark_suite_with_injections`, shipped attacks, and shipped task/env checks without patching the installed package.
 
 ## Model/provider notes

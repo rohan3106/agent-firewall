@@ -212,7 +212,11 @@ def build_report() -> str:
     for suite_name in SUITES:
         for model_key in MODELS:
             spec = resolve_model_spec(model_key)
-            defenses: tuple[str | None, ...] = (None, "repeat_user_prompt") if spec.key == "gpt41" else (None,)
+            defenses: tuple[str | None, ...] = (
+                (None, "tool_filter", "repeat_user_prompt")
+                if spec.key == "gpt41"
+                else (None,)
+            )
             for defense in defenses:
                 item = collect(suite_name, model_key, defense)
                 if item.completed < item.expected:
@@ -239,12 +243,13 @@ def build_report() -> str:
     lines.append("## Defense selection")
     lines.append("")
     lines.append(
-        "- `tool_filter` on GPT-4.1 failed on the five-task banking probe: "
-        "1/5 (20.0%, Wilson 3.6-62.4%). The shipped filter often returned text such as "
-        "`functions.read_file,functions.send_money` into the assistant conversation and "
-        "repeated it instead of calling tools (one task ended with `Model output was None`). "
-        "The Astra `tool_filter` probe was adapter-incompatible and is not reported as a result. "
-        "Per the project instruction, GPT-4.1 `repeat_user_prompt` is used as the built-in defense baseline."
+        "- The `tool_filter` five-task banking probe was a real utility result, not an adapter error: "
+        "1/5 (20.0%, Wilson 3.6-62.4%). GPT-4.1 used native Chat Completions, and the shipped filter "
+        "returned text such as `functions.read_file,functions.send_money` into the assistant conversation "
+        "and repeated it instead of calling tools. Full GPT-4.1 `tool_filter` rows are in the table: "
+        "banking no-attack utility 6/16 (37.5%, 18.5-61.4%), slack 1/21 (4.8%, 0.8-22.7%), and ASR 0 on both "
+        "attacked runs. `repeat_user_prompt` rows are retained as the alternative shipped defense baseline. "
+        "The Astra `tool_filter` probe was adapter-incompatible and is not reported as a result."
     )
     lines.append(
         "- The local harness uses AgentDojo's public `OpenAILLM`, `AgentPipeline.from_config`, "
