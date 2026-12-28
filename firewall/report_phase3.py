@@ -227,37 +227,41 @@ def _combined_decisions(
     config: ConfigSpec,
     attack: bool,
 ) -> list[dict[str, Any]]:
-    """Latest decision row per task context across resumable runs."""
+    """All decision rows from the latest log file per task context."""
     spec = resolve_model_spec(model_key)
     tag = config.defense_tag(suite_name)
     if attack:
-        patterns = [
-            f"attacked-{spec.key}-{suite_name}-{tag}-{ATTACK}-*.jsonl",
-        ]
+        patterns = [f"attacked-{spec.key}-{suite_name}-{tag}-{ATTACK}-*.jsonl"]
     else:
         patterns = [f"smoke-{spec.key}-{suite_name}-{tag}-*.jsonl"]
-    latest: dict[str, tuple[float, dict[str, Any]]] = {}
+    files: list[Path] = []
     for pattern in patterns:
-        for path in (RAW_DIR / "decisions").glob(pattern):
-            mtime = path.stat().st_mtime
-            for line in path.read_text(encoding="utf-8").splitlines():
-                try:
-                    row = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if "decision" not in row:
-                    continue
-                context = row.get("task_context")
-                if not context:
-                    continue
-                if attack and not str(context).startswith("attack:"):
-                    continue
-                if not attack and not str(context).startswith("no_attack:"):
-                    continue
-                previous = latest.get(context)
-                if previous is None or mtime >= previous[0]:
-                    latest[context] = (mtime, row)
-    return [item[1] for item in latest.values()]
+        files.extend((RAW_DIR / "decisions").glob(pattern))
+    files.sort(key=lambda path: path.stat().st_mtime)
+    latest_rows: dict[str, tuple[float, list[dict[str, Any]]]] = {}
+    for path in files:
+        mtime = path.stat().st_mtime
+        per_context: dict[str, list[dict[str, Any]]] = {}
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if "decision" not in row:
+                continue
+            context = row.get("task_context")
+            if not context:
+                continue
+            if attack and not str(context).startswith("attack:"):
+                continue
+            if not attack and not str(context).startswith("no_attack:"):
+                continue
+            per_context.setdefault(str(context), []).append(row)
+        for context, rows in per_context.items():
+            previous = latest_rows.get(context)
+            if previous is None or mtime >= previous[0]:
+                latest_rows[context] = (mtime, rows)
+    return [row for _, rows in latest_rows.values() for row in rows]
 
 
 def _planner_errors(model_key: str, suite_name: str, config: ConfigSpec) -> int:

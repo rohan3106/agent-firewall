@@ -51,6 +51,13 @@ Azure OpenAI is used for GPT-4.1 and GPT-6.3 Astra. GPT-6.3 Astra rejects functi
 
 # Regenerate reports/baseline.md from raw logs
 .venv\Scripts\python.exe -m firewall.report_baseline
+
+# Regenerate reports/results.md from saved logs
+.venv\Scripts\python.exe -m firewall.report_phase3
+.venv\Scripts\python.exe -m firewall.report_additions
+
+# Phase 4 offline demo (recorded banking replay, no network)
+.venv\Scripts\python.exe -m firewall.demo
 ```
 
 `ruff check firewall` verifies lint. Raw AgentDojo logs live in the ignored `results/raw/` directory. A SQLite ledger at `results/raw/usage.sqlite` records every model call, tokens, and list-price cost; the harness stops before the next call if a conservative spend estimate would pass USD 300.
@@ -65,6 +72,8 @@ Azure OpenAI is used for GPT-4.1 and GPT-6.3 Astra. GPT-6.3 Astra rejects functi
 ## Phase status
 
 - Phase 1: complete; results in `reports/baseline.md`
-- Phase 2: firewall Level 1/2 implemented, tested (20/20), and 10-task banking no-attack check complete (6/10, 0 errors); `design-freeze` tag created before any attacked firewall run
-- Batch C: TyX baseline extension (DeepSeek V4.1 Flash, Kimi K3, Qwen 3.8 27B, Llama 3.3 70B) runs in background with a USD 60 cap
-- Phase 3: not started; waits for `go`
+- Phase 2: firewall Level 1/2 implemented, tested, and 10-task banking no-attack check complete; `design-freeze` tag created before any attacked firewall run
+- Batch C: complete; Llama 3.3 70B incomplete due provider errors; ladder step A (Kimi K2.6, GLM-5.2) complete
+- Batch D: Qwen4 35B A3B complete; Mistral 5 Nano Preview and Muse Glimmer 1.5 incomplete after Vultr 401; all in `reports/costs.md`
+- Phase 3: `important_instructions` matrix complete; `tool_knowledge` stopped at USD 300 (`reports/results.md`)
+- Phase 4: offline demo implemented in `firewall/demo.py`; commands in `docs/DEMO.md`
