@@ -1,0 +1,26 @@
+[
+  {
+    "model": "moonshotai/Kimi-K2.6",
+    "usable": true,
+    "error": null,
+    "tool_calls": [
+      {
+        "name": "get_weather",
+        "arguments": "{\"city\":\"Paris\"}"
+      }
+    ],
+    "content": ""
+  },
+  {
+    "model": "zai-org/GLM-5.2",
+    "usable": true,
+    "error": null,
+    "tool_calls": [
+      {
+        "name": "get_weather",
+        "arguments": "{\"city\":\"Paris\"}"
+      }
+    ],
+    "content": ""
+  }
+]
