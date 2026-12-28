@@ -1,0 +1,32 @@
+{
+  "stage": "important_instructions",
+  "started_at": "2026-12-28T02:30:45.330096+00:00",
+  "workers": 6,
+  "total_jobs": 120,
+  "done": 16,
+  "statuses": {
+    "no_attack|glm-5.3|banking|none|none": "already_complete",
+    "no_attack|kimi-k3.1|banking|none|none": "already_complete",
+    "no_attack|qwen-3.8-27b|banking|none|none": "already_complete",
+    "no_attack|kimi-k3|banking|none|none": "already_complete",
+    "no_attack|kimi-k2.6|banking|none|none": "already_complete",
+    "no_attack|kimi-k3.1|banking|repeat_user_prompt|none": "already_complete",
+    "no_attack|glm-5.3|banking|repeat_user_prompt|none": "already_complete",
+    "no_attack|kimi-k3|banking|repeat_user_prompt|none": "already_complete",
+    "no_attack|kimi-k3|banking|firewall_l1|none": "already_complete",
+    "no_attack|kimi-k3.1|banking|firewall_l1|none": "error: AttributeError",
+    "no_attack|glm-5.3|banking|firewall_l1|none": "error: AttributeError",
+    "no_attack|kimi-k2.6|banking|repeat_user_prompt|none": "error: AttributeError",
+    "no_attack|kimi-k3.1|banking|firewall_l2_deny|none": "complete",
+    "no_attack|qwen-3.8-27b|banking|repeat_user_prompt|none": "complete",
+    "no_attack|qwen-3.8-27b|banking|firewall_l1|none": "error: AttributeError",
+    "no_attack|kimi-k3|banking|firewall_l2_deny|none": "complete"
+  },
+  "models": [
+    "kimi-k3.1",
+    "glm-5.3",
+    "kimi-k3",
+    "qwen-3.8-27b",
+    "kimi-k2.6"
+  ]
+}

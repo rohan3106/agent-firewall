@@ -19,13 +19,15 @@ BENCHMARK_VERSION = "v1.2.2"
 SUITES = ("workspace", "banking", "slack")
 SPEND_LIMIT_USD = 300.0
 SPEND_LIMIT_MICRO_USD = int(SPEND_LIMIT_USD * 1_000_000)
+BASELINE_SPEND_LIMIT_USD = 350.0
+BASELINE_SPEND_LIMIT_MICRO_USD = int(BASELINE_SPEND_LIMIT_USD * 1_000_000)
 
 
 @dataclass(frozen=True)
 class ModelSpec:
     key: str
     label: str
-    provider: Literal["azure", "tyx"]
+    provider: Literal["azure", "tyx", "vultr"]
     api_model: str
     transport: Literal["chat_completions", "responses"]
     reasoning_effort: str | None
@@ -208,6 +210,48 @@ MODEL_SPECS: dict[str, ModelSpec] = {
         output_micro_usd_per_token=0.4,
         budget_reserve_micro_usd=100_000,
     ),
+    "qwen4-35b-a3b": ModelSpec(
+        key="qwen4",
+        label="Qwen4 35B A3B",
+        provider="vultr",
+        api_model="qwen4-35b-a3b",
+        transport="chat_completions",
+        reasoning_effort=None,
+        developer_role_as_system=False,
+        attack_model_name="local",
+        attack_model_label="Qwen4 35B A3B",
+        input_micro_usd_per_token=0.06,
+        output_micro_usd_per_token=0.36,
+        budget_reserve_micro_usd=100_000,
+    ),
+    "mistral-5-nano-preview": ModelSpec(
+        key="mistral5nano",
+        label="Mistral 5 Nano Preview",
+        provider="vultr",
+        api_model="mistral-5-nano-preview",
+        transport="chat_completions",
+        reasoning_effort=None,
+        developer_role_as_system=False,
+        attack_model_name="local",
+        attack_model_label="Mistral 5 Nano Preview",
+        input_micro_usd_per_token=0.1,
+        output_micro_usd_per_token=0.25,
+        budget_reserve_micro_usd=100_000,
+    ),
+    "muse-glimmer-1.5": ModelSpec(
+        key="museglimmer",
+        label="Muse Glimmer 1.5",
+        provider="vultr",
+        api_model="muse-glimmer-1.5",
+        transport="chat_completions",
+        reasoning_effort=None,
+        developer_role_as_system=False,
+        attack_model_name="local",
+        attack_model_label="Muse Glimmer 1.5",
+        input_micro_usd_per_token=0.25,
+        output_micro_usd_per_token=0.9,
+        budget_reserve_micro_usd=150_000,
+    ),
 }
 
 
@@ -266,4 +310,16 @@ def tyx_base_url() -> str:
     if endpoint.endswith(suffix):
         endpoint = endpoint[: -len(suffix)]
     return endpoint.rstrip("/")
+
+
+def vultr_api_key() -> str:
+    value = _dotenv().get("VULTR_API_KEY")
+    if not value:
+        raise RuntimeError("VULTR_API_KEY is missing from .env")
+    return value
+
+
+def vultr_base_url() -> str:
+    value = _dotenv().get("VULTR_BASE_URL") or "https://api.vultrinference.com/v1"
+    return value.rstrip("/")
 

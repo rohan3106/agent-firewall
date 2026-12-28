@@ -1,0 +1,6 @@
+{"at": "2026-12-27T20:32:24.622860+00:00", "model": "llama-3.3-70b", "suite": "banking", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-27T20:32:56.726878+00:00", "model": "llama-3.3-70b", "suite": "banking", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-27T20:33:01.070358+00:00", "model": "llama-3.3-70b", "suite": "banking", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-27T20:33:28.283251+00:00", "model": "llama-3.3-70b", "suite": "slack", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-27T20:33:56.063324+00:00", "model": "llama-3.3-70b", "suite": "slack", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"at": "2026-12-27T20:34:02.595493+00:00", "model": "llama-3.3-70b", "suite": "slack", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}

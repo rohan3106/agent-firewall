@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "suite": "slack",
+  "pipeline": "deepseek41",
+  "defense": null,
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-27T19:12:50.784465+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 105,
+  "quarantined": [],
+  "batch_calls": 483,
+  "usage_total": {
+    "calls": 8426,
+    "prompt_tokens": 11433727,
+    "completion_tokens": 660507,
+    "total_tokens": 12094234,
+    "estimated_cost_usd": 32.191831
+  }
+}

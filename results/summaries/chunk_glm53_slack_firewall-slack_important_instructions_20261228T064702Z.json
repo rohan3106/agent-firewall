@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "zai-org/GLM-5.3",
+  "suite": "slack",
+  "pipeline": "glm53-firewall-l2-approve",
+  "defense": "firewall-slack",
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T06:47:02.726114+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 105,
+  "quarantined": [],
+  "batch_calls": 1464,
+  "usage_total": {
+    "calls": 83048,
+    "prompt_tokens": 133246623,
+    "completion_tokens": 19788549,
+    "total_tokens": 153035172,
+    "estimated_cost_usd": 298.09925
+  }
+}

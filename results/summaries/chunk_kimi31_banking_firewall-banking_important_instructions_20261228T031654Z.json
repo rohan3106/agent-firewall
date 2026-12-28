@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "moonshotai/Kimi-K3.1-Pro",
+  "suite": "banking",
+  "pipeline": "kimi31-firewall-l1",
+  "defense": "firewall-banking",
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T03:16:54.847486+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 144,
+  "quarantined": [],
+  "batch_calls": 1190,
+  "usage_total": {
+    "calls": 26548,
+    "prompt_tokens": 42387453,
+    "completion_tokens": 4112796,
+    "total_tokens": 46500249,
+    "estimated_cost_usd": 98.658086
+  }
+}

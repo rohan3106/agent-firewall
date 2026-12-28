@@ -12,6 +12,8 @@ from firewall.settings import (
     azure_base_url,
     tyx_api_key,
     tyx_base_url,
+    vultr_api_key,
+    vultr_base_url,
 )
 from firewall.usage import UsageLedger, UsageRecorder
 
@@ -20,6 +22,9 @@ def build_client(spec: ModelSpec) -> openai.OpenAI:
     if spec.provider == "tyx":
         api_key = tyx_api_key()
         base_url = tyx_base_url()
+    elif spec.provider == "vultr":
+        api_key = vultr_api_key()
+        base_url = vultr_base_url()
     else:
         api_key = azure_api_key()
         base_url = azure_base_url()

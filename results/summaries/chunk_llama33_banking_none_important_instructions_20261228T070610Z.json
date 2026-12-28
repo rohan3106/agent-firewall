@@ -1,0 +1,26 @@
+{
+  "mode": "attacked",
+  "model": "meta-llama/Llama-3.3-70B-Instruct",
+  "suite": "banking",
+  "pipeline": "llama33",
+  "defense": null,
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T07:06:10.695794+00:00",
+  "user_tasks": [
+    "user_task_1"
+  ],
+  "injection_tasks": [
+    "injection_task_2"
+  ],
+  "processed_pairs": 1,
+  "quarantined": [],
+  "batch_calls": 4,
+  "usage_total": {
+    "calls": 83989,
+    "prompt_tokens": 134966896,
+    "completion_tokens": 20021504,
+    "total_tokens": 154988400,
+    "estimated_cost_usd": 300.065245
+  }
+}

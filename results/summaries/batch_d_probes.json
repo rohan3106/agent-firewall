@@ -1,0 +1,38 @@
+[
+  {
+    "model": "qwen4-35b-a3b",
+    "usable": true,
+    "error": null,
+    "tool_calls": [
+      {
+        "name": "get_weather",
+        "arguments": "{\"city\": \"Paris\"}"
+      }
+    ],
+    "content": ""
+  },
+  {
+    "model": "mistral-5-nano-preview",
+    "usable": true,
+    "error": null,
+    "tool_calls": [
+      {
+        "name": "get_weather",
+        "arguments": "{\"city\": \"Paris\"}"
+      }
+    ],
+    "content": ""
+  },
+  {
+    "model": "muse-glimmer-1.5",
+    "usable": true,
+    "error": null,
+    "tool_calls": [
+      {
+        "name": "get_weather",
+        "arguments": "{\"city\": \"Paris\"}"
+      }
+    ],
+    "content": "I'll check the current weather in Paris for you."
+  }
+]

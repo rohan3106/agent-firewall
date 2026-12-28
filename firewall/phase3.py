@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from agentdojo.logging import LOGGER_STACK
 from agentdojo.task_suite.load_suites import get_suite
 
 from firewall.benchmark import (
@@ -270,6 +271,7 @@ def _job_key(job: dict[str, Any]) -> str:
 
 
 def run_job(job: dict[str, Any], stop_event: threading.Event) -> tuple[str, str]:
+    LOGGER_STACK.set([])
     if stop_event.is_set():
         return _job_key(job), "skipped_budget_stop"
     model_key = job["model"]

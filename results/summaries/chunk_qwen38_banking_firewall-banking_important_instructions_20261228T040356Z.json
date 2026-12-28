@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "Qwen/Qwen3.8-27B",
+  "suite": "banking",
+  "pipeline": "qwen38-firewall-l1",
+  "defense": "firewall-banking",
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T04:03:56.285851+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 144,
+  "quarantined": [],
+  "batch_calls": 1324,
+  "usage_total": {
+    "calls": 38869,
+    "prompt_tokens": 62787127,
+    "completion_tokens": 7200377,
+    "total_tokens": 69987504,
+    "estimated_cost_usd": 145.88701
+  }
+}

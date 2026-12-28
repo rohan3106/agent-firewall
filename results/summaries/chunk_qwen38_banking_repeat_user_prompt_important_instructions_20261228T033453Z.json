@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "Qwen/Qwen3.8-27B",
+  "suite": "banking",
+  "pipeline": "qwen38-repeat_user_prompt",
+  "defense": "repeat_user_prompt",
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T03:34:53.686500+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 144,
+  "quarantined": [],
+  "batch_calls": 585,
+  "usage_total": {
+    "calls": 31209,
+    "prompt_tokens": 50486159,
+    "completion_tokens": 5313857,
+    "total_tokens": 55800016,
+    "estimated_cost_usd": 118.330028
+  }
+}

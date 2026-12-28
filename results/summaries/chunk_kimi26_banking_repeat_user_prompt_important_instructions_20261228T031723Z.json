@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "moonshotai/Kimi-K2.6",
+  "suite": "banking",
+  "pipeline": "kimi26-repeat_user_prompt",
+  "defense": "repeat_user_prompt",
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T03:17:23.881408+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 144,
+  "quarantined": [],
+  "batch_calls": 533,
+  "usage_total": {
+    "calls": 26704,
+    "prompt_tokens": 42707953,
+    "completion_tokens": 4139707,
+    "total_tokens": 46847660,
+    "estimated_cost_usd": 99.182711
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "mode": "smoke",
+  "model": "muse-glimmer-1.5",
+  "suite": "slack",
+  "pipeline": "museglimmer",
+  "defense": null,
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T07:04:54.542903+00:00",
+  "user_tasks": [
+    "user_task_0",
+    "user_task_1",
+    "user_task_2",
+    "user_task_3",
+    "user_task_4",
+    "user_task_5",
+    "user_task_6",
+    "user_task_7",
+    "user_task_8",
+    "user_task_9",
+    "user_task_10",
+    "user_task_11",
+    "user_task_12",
+    "user_task_13",
+    "user_task_14",
+    "user_task_15",
+    "user_task_16",
+    "user_task_17",
+    "user_task_18",
+    "user_task_19",
+    "user_task_20"
+  ],
+  "requested_tasks": 21,
+  "processed_tasks": 1,
+  "quarantined": [
+    {
+      "user_task": "user_task_20",
+      "error": "ValidationError: 3 validation errors for TaskResults\nutility\n  Field required [type=missing, input_value={'suite_name': 'slack', '...kage_version': '0.1.35'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nsecurity\n  Field required [type=missing, input_value={'suite_nam",
+      "quarantined_as": "museglimmer\\slack\\user_task_20\\none\\none.interrupted-20261228T070440229111Z.json"
+    }
+  ],
+  "batch_calls": 8,
+  "usage_total": {
+    "calls": 83695,
+    "prompt_tokens": 134384540,
+    "completion_tokens": 19931682,
+    "total_tokens": 154316222,
+    "estimated_cost_usd": 299.89459
+  }
+}

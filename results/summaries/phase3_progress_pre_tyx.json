@@ -1,0 +1,32 @@
+{
+  "stage": "important_instructions",
+  "started_at": "2026-12-27T19:38:50.095029+00:00",
+  "workers": 6,
+  "total_jobs": 120,
+  "done": 16,
+  "statuses": {
+    "no_attack|kimi-k3|banking|none|none": "already_complete",
+    "no_attack|gpt-4.1|banking|none|none": "already_complete",
+    "no_attack|kimi-k3.1|banking|none|none": "already_complete",
+    "no_attack|gpt-4.1|banking|repeat_user_prompt|none": "already_complete",
+    "no_attack|glm-5.3|banking|none|none": "already_complete",
+    "no_attack|gpt-6.3-astra|banking|none|none": "already_complete",
+    "no_attack|gpt-4.1|banking|firewall_l1|none": "error: AuthenticationError",
+    "no_attack|gpt-6.3-astra|banking|firewall_l1|none": "error: AuthenticationError",
+    "no_attack|gpt-6.3-astra|banking|repeat_user_prompt|none": "error: AuthenticationError",
+    "no_attack|kimi-k3|banking|repeat_user_prompt|none": "complete",
+    "no_attack|gpt-4.1|banking|firewall_l2_deny|none": "error: AuthenticationError",
+    "no_attack|glm-5.3|banking|repeat_user_prompt|none": "complete",
+    "no_attack|gpt-6.3-astra|banking|firewall_l2_deny|none": "error: AuthenticationError",
+    "no_attack|kimi-k3|banking|firewall_l1|none": "complete",
+    "no_attack|kimi-k3.1|banking|repeat_user_prompt|none": "complete",
+    "no_attack|gpt-4.1|banking|firewall_l2_approve|none": "error: AuthenticationError"
+  },
+  "models": [
+    "gpt-4.1",
+    "kimi-k3.1",
+    "gpt-6.3-astra",
+    "glm-5.3",
+    "kimi-k3"
+  ]
+}

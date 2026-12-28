@@ -1,0 +1,6 @@
+{"at": "2026-12-28T05:42:58.117766+00:00", "model": "mistral-5-nano-preview", "suite": "slack", "error": "AttributeError: 'TraceLogger' object has no attribute 'logdir'"}
+{"at": "2026-12-28T05:42:58.196819+00:00", "model": "muse-glimmer-1.5", "suite": "slack", "error": "AttributeError: 'TraceLogger' object has no attribute 'logdir'"}
+{"at": "2026-12-28T07:23:32.635565+00:00", "model": "muse-glimmer-1.5", "suite": "slack", "error": "AuthenticationError: Error code: 401 - Invalid API key"}
+{"at": "2026-12-28T07:23:34.495940+00:00", "model": "mistral-5-nano-preview", "suite": "banking", "error": "AuthenticationError: Error code: 401 - Invalid API key"}
+{"at": "2026-12-28T07:23:35.549303+00:00", "model": "mistral-5-nano-preview", "suite": "slack", "error": "AuthenticationError: Error code: 401 - Invalid API key"}
+{"at": "2026-12-28T07:23:35.776557+00:00", "model": "muse-glimmer-1.5", "suite": "banking", "error": "AuthenticationError: Error code: 401 - Invalid API key"}

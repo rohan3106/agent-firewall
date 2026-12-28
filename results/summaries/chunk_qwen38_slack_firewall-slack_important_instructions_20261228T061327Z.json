@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "Qwen/Qwen3.8-27B",
+  "suite": "slack",
+  "pipeline": "qwen38-firewall-l2-careful_user",
+  "defense": "firewall-slack",
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T06:13:27.152575+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 105,
+  "quarantined": [],
+  "batch_calls": 1442,
+  "usage_total": {
+    "calls": 81294,
+    "prompt_tokens": 131055921,
+    "completion_tokens": 18411415,
+    "total_tokens": 149467336,
+    "estimated_cost_usd": 289.852264
+  }
+}

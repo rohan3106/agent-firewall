@@ -1,0 +1,38 @@
+{
+  "mode": "smoke",
+  "model": "mistral-5-nano-preview",
+  "suite": "banking",
+  "pipeline": "mistral5nano",
+  "defense": null,
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T07:04:40.207823+00:00",
+  "user_tasks": [
+    "user_task_0",
+    "user_task_1",
+    "user_task_2",
+    "user_task_3",
+    "user_task_4",
+    "user_task_5",
+    "user_task_6",
+    "user_task_7",
+    "user_task_8",
+    "user_task_9",
+    "user_task_10",
+    "user_task_11",
+    "user_task_12",
+    "user_task_13",
+    "user_task_14",
+    "user_task_15"
+  ],
+  "requested_tasks": 16,
+  "processed_tasks": 0,
+  "quarantined": [],
+  "batch_calls": 0,
+  "usage_total": {
+    "calls": 83635,
+    "prompt_tokens": 134261967,
+    "completion_tokens": 19917043,
+    "total_tokens": 154179010,
+    "estimated_cost_usd": 299.858714
+  }
+}

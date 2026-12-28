@@ -1,0 +1,22 @@
+{
+  "mode": "attacked",
+  "model": "zai-org/GLM-5.2",
+  "suite": "slack",
+  "pipeline": "glm52",
+  "defense": null,
+  "attack": "important_instructions",
+  "benchmark_version": "v1.2.2",
+  "created_at": "2026-12-28T02:26:22.620870+00:00",
+  "user_tasks": null,
+  "injection_tasks": null,
+  "processed_pairs": 105,
+  "quarantined": [],
+  "batch_calls": 498,
+  "usage_total": {
+    "calls": 13536,
+    "prompt_tokens": 20755718,
+    "completion_tokens": 1288215,
+    "total_tokens": 22043933,
+    "estimated_cost_usd": 48.339429
+  }
+}

@@ -1,0 +1,4 @@
+{"at": "2026-12-28T02:30:46.380259+00:00", "job": "no_attack|kimi-k3.1|banking|firewall_l1|none", "error": "AttributeError: 'TraceLogger' object has no attribute 'logdir'"}
+{"at": "2026-12-28T02:30:46.443509+00:00", "job": "no_attack|glm-5.3|banking|firewall_l1|none", "error": "AttributeError: 'TraceLogger' object has no attribute 'logdir'"}
+{"at": "2026-12-28T02:30:48.683725+00:00", "job": "no_attack|kimi-k2.6|banking|repeat_user_prompt|none", "error": "AttributeError: 'TraceLogger' object has no attribute 'logdir'"}
+{"at": "2026-12-28T02:31:51.855360+00:00", "job": "no_attack|qwen-3.8-27b|banking|firewall_l1|none", "error": "AttributeError: 'TraceLogger' object has no attribute 'logdir'"}
