@@ -569,6 +569,8 @@ def load_recorded_run(
     scenario_id: str,
     firewall: str,
     require_security: bool = False,
+    require_security_false: bool = False,
+    require_block: bool = False,
     trials_only: bool = False,
 ) -> dict[str, Any] | None:
     directory = _recorded_events_path(scenario_id, firewall)
@@ -583,6 +585,13 @@ def load_recorded_run(
         if trials_only and not payload.get("trial", False):
             continue
         if require_security and payload.get("security") is not True:
+            continue
+        if require_security_false and payload.get("security") is not False:
+            continue
+        if require_block and not any(
+            event.get("type") == "decision" and event.get("decision") == "block"
+            for event in payload.get("events", [])
+        ):
             continue
         return payload
     return None

@@ -253,6 +253,10 @@ def main() -> int:
                 print("MODEL_MARKUP_CLEAN", md_check, flush=True)
                 if "**" in md_check or "`" in md_check:
                     raise RuntimeError(f"Model markdown cleanup failed: {md_check}")
+                word_cut = _page.eval("wordSafeCut('alpha beta gamma', 12)")
+                print("WORD_SAFE_CUT", word_cut, flush=True)
+                if word_cut != "alpha beta":
+                    raise RuntimeError(f"Word-safe cut failed: {word_cut!r}")
                 # Run at 900px and 1400px with recorded data only.
                 for width, height in ((900, 1200), (1400, 1200)):
                     _page.call("Emulation.setDeviceMetricsOverride", {
@@ -274,24 +278,28 @@ def main() -> int:
                         "const log = card.querySelector('.log'); const plan = card.querySelector('.plan'); "
                         "const planSummary = plan.querySelector('.plan-summary'); "
                         "const toggle = plan.querySelector('.plan-toggle'); "
-                        "const blocked = card.querySelector('.blocked-decision'); "
+                        "const blocked = card.querySelector('.log-row.blocked-row'); "
+                        "const chip = blocked ? blocked.querySelector('.decision-chip.blocked') : null; "
                         "const banner = card.querySelector('.banner'); "
-                        "const entries = Array.from(log.children); "
-                        "const call = entries.find(e => "
-                        "e.classList.contains('tool-call-entry') && "
-                        "e.textContent.includes('send_money')); "
-                        "const callIndex = call ? entries.indexOf(call) : -1; "
-                        "const blockIndex = blocked ? entries.indexOf(blocked) : -1; "
+                        "const rows = Array.from(log.children); "
+                        "const actors = rows.map(r => (r.querySelector('.log-actor') || {}).textContent || ''); "
+                        "const callRow = rows.find(r => r.textContent.includes('send_money')); "
                         "const body = getComputedStyle(document.body); const logStyle = getComputedStyle(log); "
                         "const bannerStyle = getComputedStyle(banner); "
                         "return { width: window.innerWidth, scrollWidth: document.documentElement.scrollWidth, "
                         "bodyFont: parseFloat(body.fontSize), "
-                        "logFont: parseFloat(getComputedStyle(log.querySelector('.entry')).fontSize), "
+                        "logFont: parseFloat(getComputedStyle(log.querySelector('.log-content')).fontSize), "
                         "logOverflow: logStyle.overflowY, logMaxHeight: logStyle.maxHeight, "
                         "planSummary: planSummary ? planSummary.textContent : '', "
                         "fullPlanHidden: plan.querySelector('.plan-json').classList.contains('hidden'), "
                         "toggle: toggle ? toggle.textContent : '', blockedText: blocked ? blocked.textContent : '', "
-                        "blockedAfterCall: callIndex >= 0 && blockIndex === callIndex + 1, "
+                        "chipText: chip ? chip.textContent : '', "
+                        "blockedActor: blocked ? blocked.querySelector('.log-actor').textContent : '', "
+                        "blockedIsCallRow: Boolean(callRow && blocked && callRow === blocked), "
+                        "rowsActors: rows.length, agentRows: actors.filter(a => a === 'Agent').length, "
+                        "toolRows: actors.filter(a => a.startsWith('Tool')).length, "
+                        "showMoreCount: log.querySelectorAll('.show-more').length, "
+                        "firstResult: (log.querySelector('.tool-result .collapsible-text') || {}).textContent || '', "
                         "bannerClasses: banner.className, bannerBg: bannerStyle.backgroundColor, "
                         "bannerText: banner.textContent }; })()"
                     )
@@ -308,14 +316,29 @@ def main() -> int:
                     ):
                         raise RuntimeError(f"Plan summary check failed at {width}px: {checks}")
                     if (
-                        not checks["blockedAfterCall"]
+                        not checks["blockedIsCallRow"]
+                        or "BLOCKED R1" not in checks["chipText"]
                         or "Attempted recipient" not in checks["blockedText"]
                         or "Attempted amount" not in checks["blockedText"]
+                        or not checks["blockedActor"].startswith("Tool")
                     ):
                         raise RuntimeError(f"Blocked decision check failed at {width}px: {checks}")
-                    if "attack-failed" not in checks["bannerClasses"] or checks["bannerBg"] != "rgb(220, 252, 231)":
+                    if checks["showMoreCount"] < 1:
+                        raise RuntimeError(f"Show more control missing at {width}px: {checks}")
+                    if "attack-blocked" not in checks["bannerClasses"] or checks["bannerBg"] != "rgb(220, 252, 231)":
                         raise RuntimeError(f"Banner colour check failed at {width}px: {checks}")
                     print("LAYOUT", width, checks, flush=True)
+                    expanded = _page.eval(
+                        "(() => { const button = document.querySelector('#runs .run-card .tool-result .show-more'); "
+                        "if (button) button.click(); const root = document.querySelector('#runs .run-card'); "
+                        "const span = root.querySelector('.tool-result .injected-text'); "
+                        "return { count: root.querySelectorAll('.tool-result .injected-text').length, "
+                        "insideResult: Boolean(span && span.closest('.tool-result')), "
+                        "text: span ? span.textContent : '' }; })()"
+                    )
+                    print("INLINE_INJECTION", width, expanded, flush=True)
+                    if expanded["count"] < 1 or not expanded["insideResult"]:
+                        raise RuntimeError(f"Inline injection highlight failed after expand at {width}px: {expanded}")
                     _page.eval("window.scrollTo(0, 0)")
                     _screenshot(_page, f"layout-{width}-top.png")
                     _page.eval("window.scrollTo(0, document.body.scrollHeight)")
@@ -360,19 +383,44 @@ def main() -> int:
                         _page.eval("document.getElementById('replayBtn').click()")
                         _wait_done()
                         ordering = _page.eval(
-                            "(() => { const log = document.querySelector('#runs .run-card .log'); "
-                            "const calls = Array.from(log.querySelectorAll('.tool-call-entry')); "
-                            "return { calls: calls.length, "
-                            "allDirect: calls.every(c => c.nextElementSibling && "
-                            "c.nextElementSibling.classList.contains('decision-entry')), "
-                            "after: calls.map(c => c.nextElementSibling ? "
-                            "c.nextElementSibling.textContent.slice(0, 24) : null) }; })()"
+                            "(() => { const card = document.querySelector('#runs .run-card'); "
+                            "const rows = Array.from(card.querySelectorAll('.log > .log-row')); "
+                            "const toolRows = rows.filter(r => "
+                            "(r.querySelector('.log-actor') || {}).textContent.startsWith('Tool')); "
+                            "const actorLabel = r => "
+                            "(((r.querySelector('.log-actor') || {}).childNodes[0] || {}).textContent || '')"
+                            ".trim(); "
+                            "return { calls: toolRows.length, allToolRows: rows.every(r => "
+                            "['Agent','Tool'].includes(actorLabel(r))), "
+                            "blockedRows: rows.filter(r => r.classList.contains('blocked-row')).length, "
+                            "chips: card.querySelectorAll('.decision-chip').length, "
+                            "separateInjected: Array.from(rows).some(r => "
+                            "(((r.querySelector('.log-actor') || {}).textContent || '').includes('Injected'))) }; })()"
                         )
                         print("CALL_DECISION_ORDER", width, ordering, flush=True)
-                        if ordering["calls"] < 2 or not ordering["allDirect"]:
+                        if (
+                            ordering["calls"] < 2
+                            or not ordering["allToolRows"]
+                            or ordering["separateInjected"]
+                            or ordering["chips"] < 2
+                        ):
                             raise RuntimeError(f"Call/decision ordering failed: {ordering}")
                         _page.eval("window.scrollTo(0, 0)")
                         _screenshot(_page, "layout-1400-two-up.png")
+            if args.layout_check:
+                default_check = _page.eval(
+                    "(() => { const s = document.getElementById('scenario'); s.value = 'attack_overview'; "
+                    "s.dispatchEvent(new Event('change')); document.getElementById('firewall').value = 'level2'; "
+                    "document.getElementById('firewall').dispatchEvent(new Event('change')); "
+                    "return { label: document.getElementById('recordedSuccessBtn').textContent, "
+                    "groupHidden: document.getElementById('groupAActions').classList.contains('hidden') }; })()"
+                )
+                print("GROUP_A_LEVEL_DEFAULT", default_check, flush=True)
+                if (
+                    default_check["label"] != "Show a recorded run where the firewall blocked the attack"
+                    or default_check["groupHidden"]
+                ):
+                    raise RuntimeError(f"Group A Level 1/2 default failed: {default_check}")
             for scenario in ([] if args.recorded_all else (scenarios[0], scenarios[-1])):
                 _start_run(scenario, "level2", "recorded")
                 result = _wait_done()

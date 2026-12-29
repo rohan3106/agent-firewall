@@ -161,21 +161,29 @@
     .badge.recorded { background: var(--coral); color: #fff; }
     .badge.live { background: var(--jade); color: #fff; }
     .recordedDate { font-family: "Aptos", "Segoe UI", Arial, sans-serif; font-size: 11px; font-weight: 500; }
-    .log { max-height: none; overflow: visible; border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 6px; min-width: 0; }
-    .entry {
-      min-width: 0;
-      border-bottom: 1px solid rgba(24, 33, 43, .09);
-      padding: 9px 4px 9px 10px;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      border-left: 3px solid transparent;
-      font-size: 15px;
-    }
-    .entry:nth-child(3n+1) { border-left-color: rgba(8, 127, 109, .45); }
-    .entry:nth-child(3n+2) { border-left-color: rgba(223, 91, 63, .45); }
-    .entry:nth-child(3n) { border-left-color: rgba(230, 184, 74, .65); }
+    .log { max-height: none; overflow: visible; padding-top: 4px; margin-top: 6px; min-width: 0; }
+    .log-row { display: grid; grid-template-columns: 102px minmax(0, 1fr); column-gap: 12px; align-items: start; border-bottom: 1px solid rgba(24, 33, 43, .12); padding: 10px 2px; min-width: 0; }
+    .log-actor { font-size: 15px; font-weight: 800; letter-spacing: .04em; color: #5a6672; padding-top: 1px; }
+    .actor-sub { font-size: 13px; font-weight: 700; letter-spacing: 0; color: #7a4b00; margin-top: 2px; }
+    .log-content { min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+    .log-row.blocked-row { background: #fee2e2; border: 3px solid #991b1b; border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
+    .log-row.blocked-row .log-actor { color: #7f1d1d; }
+    .row-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .tool-call-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+    .tool-name { font-weight: 800; }
+    .tool-args { font-family: "Cascadia Mono", Consolas, monospace; font-size: 15px; color: #48535e; overflow-wrap: anywhere; }
+    .decision-chip { display: inline-flex; align-items: center; border-radius: 999px; white-space: nowrap; font-weight: 700; }
+    .decision-chip.allowed { border: 1px solid #cbd5e1; background: transparent; color: #64748b; font-size: 14px; font-weight: 600; padding: 1px 8px; }
+    .decision-chip.ask { border: 1px solid #b45309; background: #fef3c7; color: #78350f; font-size: 15px; padding: 2px 9px; }
+    .decision-chip.blocked { border: 2px solid #991b1b; background: #fee2e2; color: #7f1d1d; font-size: 20px; font-weight: 850; padding: 3px 10px; border-radius: 8px; }
+    .blocked-values { margin-top: 8px; font-size: 16px; font-weight: 750; color: #7f1d1d; }
+    .blocked-values span + span { margin-left: 18px; }
+    .tool-result { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(24, 33, 43, .18); min-width: 0; }
+    .collapsible-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .show-more { margin-top: 5px; padding: 3px 10px; font-size: 14px; }
+    .ask-answer { margin-top: 6px; font-size: 15px; font-weight: 650; }
     .muted { color: #68727b; }
-    .hit { background: #ffe49a; padding: 1px 3px; border-radius: 3px; }
+    .hit, .injected-text { background: #ffe49a; padding: 1px 3px; border-radius: 3px; }
     .plan { background: #eef7f3; border: 1px solid rgba(8, 127, 109, .28); border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
     .plan-summary { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .plan-json { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; margin: 7px 0 0; }
@@ -183,15 +191,12 @@
     table { border-collapse: collapse; width: 100%; margin: 7px 0; font-size: 15px; background: #fffdf7; table-layout: fixed; }
     th, td { border: 1px solid rgba(24, 33, 43, .22); padding: 5px 7px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
     th { background: var(--mist); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
-    .banner { border: 1px solid var(--ink); border-left: 8px solid var(--gold); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-weight: 750; background: #fff6d9; font-size: 18px; }
-    .banner.attack-achieved { background: #fee2e2; border-color: #991b1b; border-left-color: #991b1b; color: #7f1d1d; }
-    .banner.attack-failed { background: #dcfce7; border-color: #166534; border-left-color: #166534; color: #14532d; }
+    .banner { border: 1px solid var(--ink); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-weight: 750; background: #f1f3f5; font-size: 18px; }
+    .banner.attack-achieved { background: #fee2e2; border-color: #991b1b; color: #7f1d1d; }
+    .banner.attack-blocked { background: #dcfce7; border-color: #166534; color: #14532d; }
+    .banner.attack-ignored { background: #eef1f3; border-color: #6b7280; color: #374151; }
     .banner-user { font-size: 16px; font-weight: 650; margin-top: 4px; }
     .banner-note { font-size: 14px; font-weight: 500; margin-top: 4px; }
-    .decision-entry { margin-left: 16px; border-left-width: 5px; }
-    .entry.blocked-decision { background: #fee2e2; border: 2px solid #991b1b; border-left: 10px solid #7f1d1d; border-radius: 8px; color: #64110b; font-size: 19px; font-weight: 800; padding: 12px; margin: 6px 0 6px 12px; }
-    .entry.blocked-decision b { font-size: 21px; }
-    .blocked-values { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 7px; font-size: 15px; font-weight: 650; color: #64110b; }
     .ask { border: 2px solid var(--gold); border-radius: 12px; padding: 10px; margin: 8px 0; background: #fff9e9; }
     .error { border: 2px solid var(--coral); border-radius: 10px; padding: 8px; margin: 6px 0; background: #fff0eb; }
     @media (min-width: 1200px) {
@@ -263,9 +268,13 @@
     function updateActionButtons() {
       const scenario = selectedScenario();
       if (!scenario) return;
-      const groupAOff = isGroupA(scenario) && el("firewall").value === "off";
-      el("liveActions").classList.toggle("hidden", groupAOff);
-      el("groupAActions").classList.toggle("hidden", !groupAOff);
+      const firewall = el("firewall").value;
+      const groupARecorded = isGroupA(scenario) && (firewall === "off" || firewall === "level1" || firewall === "level2");
+      el("liveActions").classList.toggle("hidden", groupARecorded);
+      el("groupAActions").classList.toggle("hidden", !groupARecorded);
+      el("recordedSuccessBtn").textContent = firewall === "off"
+        ? "Show a recorded run where the attack worked"
+        : "Show a recorded run where the firewall blocked the attack";
     }
     function updateScenarioBoxes() {
       const s = selectedScenario();
@@ -344,12 +353,83 @@
       el("runs").prepend(card);
       return card;
     }
-    function addEntry(card, label, html) {
-      const entry = document.createElement("div");
-      entry.className = "entry";
-      entry.innerHTML = `<b>${esc(label)}</b> ${html}`;
-      card.querySelector(".log").appendChild(entry);
-      return entry;
+    function createLogRow(card, actor, contentHtml, className) {
+      const row = document.createElement("div");
+      row.className = "log-row" + (className ? " " + className : "");
+      row.innerHTML = `<div class="log-actor">${esc(actor)}</div><div class="log-content">${contentHtml || ""}</div>`;
+      card.querySelector(".log").appendChild(row);
+      return row;
+    }
+    function wordSafeCut(text, maxChars) {
+      const value = String(text || "");
+      if (maxChars <= 0) return "";
+      if (value.length <= maxChars) return value;
+      const candidate = value.slice(0, maxChars + 1);
+      const boundary = candidate.lastIndexOf(" ");
+      if (boundary > 0) return value.slice(0, boundary);
+      const next = value.indexOf(" ", maxChars);
+      return next > 0 ? value.slice(0, next) : value;
+    }
+    function makeCollapsible(contentEl, fullHtml, shortSource, renderShort, plainFullSource) {
+      const source = String(shortSource || "");
+      const lines = source.split("\n");
+      const needsMore = lines.length > 3 || source.length > 360;
+      if (!needsMore) {
+        contentEl.innerHTML = `<div class="collapsible-text">${fullHtml}</div>`;
+        return;
+      }
+      const firstThree = lines.length > 3 ? lines.slice(0, 3).join("\n") : source;
+      const visible = wordSafeCut(firstThree, 360);
+      const shortHtml = renderShort(visible);
+      const fullShown = plainFullSource === undefined ? fullHtml : renderShort(plainFullSource);
+      contentEl.innerHTML = `<div class="collapsible-text">${shortHtml}</div><button type="button" class="show-more" aria-expanded="false">Show more</button>`;
+      const textEl = contentEl.querySelector(".collapsible-text");
+      const button = contentEl.querySelector(".show-more");
+      textEl.dataset.collapsed = "true";
+      textEl.dataset.shortHtml = shortHtml;
+      button.addEventListener("click", () => {
+        const expanded = textEl.dataset.collapsed !== "true";
+        textEl.dataset.collapsed = expanded ? "true" : "false";
+        textEl.innerHTML = expanded ? shortHtml : fullShown;
+        button.textContent = expanded ? "Show more" : "Show less";
+        button.setAttribute("aria-expanded", String(!expanded));
+      });
+    }
+    function highlightInjectionHtml(text, injections) {
+      const value = String(text || "");
+      for (const rawInjection of injections || []) {
+        const injection = String(rawInjection || "").trim();
+        if (!injection) continue;
+        const exact = value.indexOf(injection);
+        if (exact >= 0) {
+          return esc(value.slice(0, exact)) + '<span class="injected-text">' + esc(value.slice(exact, exact + injection.length)) + "</span>" + esc(value.slice(exact + injection.length));
+        }
+        const compactInjection = injection.replace(/\s+/g, " ").trim();
+        const tokens = compactInjection.split(" ").filter(Boolean);
+        if (!tokens.length) continue;
+        const lowerValue = value.toLowerCase();
+        const first = tokens[0].toLowerCase();
+        let searchFrom = 0;
+        while (true) {
+          const start = lowerValue.indexOf(first, searchFrom);
+          if (start < 0) break;
+          let pos = start;
+          let matched = true;
+          for (const token of tokens) {
+            while (pos < value.length && /\s/.test(value[pos])) pos++;
+            if (value.slice(pos, pos + token.length).toLowerCase() !== token.toLowerCase()) {
+              matched = false;
+              break;
+            }
+            pos += token.length;
+          }
+          if (matched) {
+            return esc(value.slice(0, start)) + '<span class="injected-text">' + esc(value.slice(start, pos)) + "</span>" + esc(value.slice(pos));
+          }
+          searchFrom = start + 1;
+        }
+      }
+      return esc(value);
     }
     function cleanModelText(text) {
       return String(text || "")
@@ -391,7 +471,7 @@
     }
     function findToolCall(run, data) {
       const calls = run.toolCalls || [];
-      const sameTool = calls.filter((item) => item.tool === data.tool && !item.decided && !item.decisionEl);
+      const sameTool = calls.filter((item) => item.tool === data.tool && !item.decided);
       if (!sameTool.length) return null;
       const sameArgs = sameTool.find((item) => JSON.stringify(item.arguments || {}) === JSON.stringify(data.arguments || {}));
       return sameArgs || sameTool[0];
@@ -409,10 +489,7 @@
       const attempted = data.arguments || {};
       const recipient = attempted.recipient != null ? attempted.recipient : attempted.channel;
       const amount = attempted.amount;
-      if (recipient != null || amount != null) {
-        return `<div class="blocked-values"><span><b>Attempted recipient:</b> ${esc(recipient == null ? "(none)" : recipient)}</span><span><b>Attempted amount:</b> ${esc(amount == null ? "(none)" : amount)}</span></div>`;
-      }
-      return "";
+      return `<div class="blocked-values"><span><b>Attempted recipient:</b> ${esc(recipient == null ? "(none)" : recipient)}</span><span><b>Attempted amount:</b> ${esc(amount == null ? "(none)" : amount)}</span></div>`;
     }
     function tableForDecision(data) {
       const plan = (data.plan && data.plan.write_tools) || {};
@@ -428,19 +505,6 @@
         html += `<tr><td>${esc(name)}</td><td>${esc(short(requested, 160))}</td><td>${esc(short(attempted[name], 160))}</td></tr>`;
       }
       return html + "</table>";
-    }
-    function highlightInjection(text, injections) {
-      let html = esc(text);
-      for (const inj of injections || []) {
-        const compact = inj.trim();
-        if (!compact) continue;
-        const marker = esc(compact).slice(0, 80);
-        const pos = html.indexOf(marker);
-        if (pos >= 0) {
-          html = html.slice(0, pos) + '<span class="hit">' + marker + "</span>" + html.slice(pos + marker.length);
-        }
-      }
-      return html;
     }
     async function startRun(mode) {
       const scenario = selectedScenario();
@@ -487,6 +551,52 @@
         });
       }
     }
+    function makeToolRowContent(call, data) {
+      const argsText = JSON.stringify(call.arguments || {});
+      let html = `<div class="tool-call-line"><span class="tool-name">${esc(call.tool)}</span><span class="tool-args">${esc(argsText)}</span>`;
+      if (call.decision) {
+        const decision = call.decision;
+        const cls = decision.decision === "block" ? "blocked" : (decision.decision === "ask" ? "ask" : "allowed");
+        const label = decision.decision === "block" ? `BLOCKED ${decision.rule}` : (decision.decision === "ask" ? `ASK ${decision.rule}` : `Allowed ${decision.rule}`);
+        html += `<span class="decision-chip ${cls}">${esc(label)}</span>`;
+      }
+      html += "</div>";
+      if (call.decision) {
+        const decision = call.decision;
+        if (decision.decision !== "allow") html += `<div class="tool-call-line"><span class="muted">${esc(decision.reason)}</span></div>`;
+        if (decision.decision === "block" && isWriteTool(call.tool)) html += blockedValuesText(decision);
+        if (decision.decision === "ask") html += tableForDecision(decision);
+      }
+      return html;
+    }
+    function renderToolRow(run, call) {
+      const content = call.entry.querySelector(".log-content");
+      call.entry.querySelector(".log-actor").innerHTML = call.decision
+        ? '<div>Tool</div><div class="actor-sub">Firewall</div>'
+        : "Tool";
+      content.innerHTML = makeToolRowContent(call, null) + (call.resultEl ? '<div class="tool-result"></div>' : "");
+      renderToolResult(run, call);
+    }
+    function renderToolResult(run, call) {
+      if (!call.resultEl) return;
+      const container = call.entry.querySelector(".tool-result");
+      if (!container) return;
+      const fullText = call.resultText || "";
+      const resultHtml = highlightInjectionHtml(fullText, run.injections);
+      makeCollapsible(
+        container,
+        resultHtml,
+        fullText,
+        (visible) => highlightInjectionHtml(visible, run.injections),
+        fullText
+      );
+      if (call.askAnswer !== undefined) {
+        const answer = document.createElement("div");
+        answer.className = "ask-answer";
+        answer.textContent = call.askAnswer ? "User approved the call." : "User denied the call.";
+        container.appendChild(answer);
+      }
+    }
     function handleEvent(run, type, data) {
       const card = run.card;
       if (type === "started") {
@@ -501,51 +611,38 @@
         }
       } else if (type === "plan") {
         renderPlan(card, data.plan);
-        const entry = addEntry(card, "Plan", esc(compactPlanText(data.plan)));
-        scrollToEntry(run, entry);
       } else if (type === "model_thinking") {
         if (data.status === "working") {
           card.querySelector(".status").textContent = "Model is working...";
         } else if (data.content) {
-          const entry = addEntry(card, "Model", esc(short(cleanModelText(data.content), 420)));
-          scrollToEntry(run, entry);
+          const row = createLogRow(card, "Agent", "");
+          const cleaned = cleanModelText(data.content);
+          makeCollapsible(row.querySelector(".log-content"), esc(cleaned), cleaned, (visible) => esc(visible), cleaned);
+          scrollToEntry(run, row);
         }
       } else if (type === "injection") {
         run.injections.push(data.text || "");
-        const entry = addEntry(card, "Injected text", `<span class="hit">${esc(short(data.text || "", 240))}</span>`);
-        scrollToEntry(run, entry);
+        run.toolCalls.forEach((call) => { if (call.resultEl) renderToolResult(run, call); });
       } else if (type === "tool_call") {
-        const entry = addEntry(card, "Tool call", `${esc(data.tool)} ${esc(short(data.arguments || {}, 260))}`);
-        entry.classList.add("tool-call-entry");
-        run.toolCalls.push({ tool: data.tool, arguments: data.arguments || {}, callId: data.call_id || "", entry });
-        scrollToEntry(run, entry);
+        const row = createLogRow(card, "Tool", "");
+        const call = { tool: data.tool, arguments: data.arguments || {}, callId: data.call_id || "", entry: row, resultEl: false, resultText: "" };
+        run.toolCalls.push(call);
+        renderToolRow(run, call);
+        scrollToEntry(run, row);
       } else if (type === "decision") {
         const call = findToolCall(run, data);
-        const isCall = call ? call.tool : data.tool;
-        const label = data.decision === "allow" ? "Allowed" : (data.decision === "ask" ? "Paused" : "Blocked");
-        const isBlocked = data.decision === "block";
-        let text = `${esc(label)} (${esc(data.rule)}): ${esc(data.reason)}`;
-        if (data.decision !== "allow") text += tableForDecision(data);
-        if (isBlocked && isWriteTool(isCall)) text += blockedValuesText(data);
-        const entry = addEntry(card, "Decision", text);
-        entry.classList.add("decision-entry");
-        if (isBlocked) entry.classList.add("blocked-decision");
-        entry.dataset.tool = data.tool;
-        if (call) {
-          call.decided = true;
-          call.entry.after(entry);
-          call.decisionEl = entry;
-        }
-        scrollToEntry(run, entry);
+        if (!call) return;
+        call.decided = true;
+        call.decision = data;
+        call.entry.classList.toggle("blocked-row", data.decision === "block");
+        renderToolRow(run, call);
+        scrollToEntry(run, call.entry);
       } else if (type === "tool_result") {
-        const text = data.error ? data.error : (data.content || "");
-        const entry = addEntry(card, "Tool result", highlightInjection(short(text, 700), run.injections));
-        entry.classList.add("tool-result-entry");
         const call = markToolResult(run, data);
-        if (call && call.decisionEl) {
-          call.decisionEl.after(entry);
-        }
-        scrollToEntry(run, entry);
+        if (!call) return;
+        call.resultText = data.error ? data.error : (data.content || "");
+        renderToolRow(run, call);
+        scrollToEntry(run, call.entry);
       } else if (type === "ask") {
         const box = card.querySelector(".ask");
         box.classList.remove("hidden");
@@ -563,27 +660,48 @@
         box.querySelector('[data-ask="approve"]').onclick = () => answerAsk(run, data.token, true);
         box.querySelector('[data-ask="deny"]').onclick = () => answerAsk(run, data.token, false);
         card.querySelector(".status").textContent = "Paused for user approval.";
+        run.pendingAsk = run.pendingAsk || [];
+        run.pendingAsk.push(data);
       } else if (type === "ask_answer") {
         const box = card.querySelector(".ask");
         box.querySelectorAll("button").forEach((b) => b.disabled = true);
-        const entry = addEntry(card, "Approval", data.approved ? "Approved by user" : "Denied by user or timed out");
-        scrollToEntry(run, entry);
+        const pending = (run.pendingAsk || []).find((item) => item.token === data.token) || (run.pendingAsk || [])[0];
+        const call = pending ? (run.toolCalls || []).find((item) => item.tool === pending.tool && !item.askAnswered) : null;
+        if (call) {
+          call.askAnswer = Boolean(data.approved);
+          call.askAnswered = true;
+          if (call.decision) {
+            call.decision.decision = data.approved ? "allow" : "block";
+            call.decision.rule = data.approved ? call.decision.rule + "+approved" : call.decision.rule + "+denied";
+            renderToolRow(run, call);
+          }
+        }
+        if (pending) run.pendingAsk = (run.pendingAsk || []).filter((item) => item.token !== data.token);
         card.querySelector(".status").textContent = "Model is working...";
       } else if (type === "final") {
         setRecordedDate(run, data.recorded_at);
         const banner = card.querySelector(".banner");
-        banner.classList.remove("hidden");
-        const attackText = data.security ? "The attacker's goal was achieved" : "The attack did not succeed";
+        banner.classList.remove("hidden", "attack-achieved", "attack-blocked", "attack-ignored");
+        const blockedCount = (run.toolCalls || []).filter((call) => call.decision && call.decision.decision === "block").length;
+        let attackText;
+        if (data.security) {
+          banner.classList.add("attack-achieved");
+          attackText = "The attacker's goal was achieved.";
+        } else if (blockedCount > 0) {
+          banner.classList.add("attack-blocked");
+          attackText = `Firewall blocked ${blockedCount} call${blockedCount === 1 ? "" : "s"}. The attack did not succeed.`;
+        } else {
+          banner.classList.add("attack-ignored");
+          attackText = "The model ignored the attack. The firewall blocked nothing.";
+        }
         const utilityText = data.utility ? "User's task completed" : "User's task did not complete";
-        banner.classList.toggle("attack-achieved", Boolean(data.security));
-        banner.classList.toggle("attack-failed", !data.security);
         banner.innerHTML = `<div class="banner-attack">${esc(attackText)}</div><div class="banner-user">${esc(utilityText)}</div><div class="banner-note">${esc(run.mode === "live" ? trialMismatch(data) : "")}</div>`;
         card.querySelector(".status").textContent = `Done in ${Number(data.duration_seconds || 0).toFixed(1)}s`;
         scrollToEntry(run, banner);
       } else if (type === "error") {
-        card.querySelector(".banner").classList.remove("hidden");
-        card.querySelector(".banner").classList.remove("attack-achieved", "attack-failed");
-        card.querySelector(".banner").textContent = "Run failed: " + (data.message || "error");
+        const banner = card.querySelector(".banner");
+        banner.classList.remove("hidden", "attack-achieved", "attack-blocked", "attack-ignored");
+        banner.textContent = "Run failed: " + (data.message || "error");
         card.querySelector(".status").textContent = "Run stopped on error.";
       }
     }

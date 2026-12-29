@@ -93,11 +93,15 @@ def _finish(state: RunState) -> None:
 
 
 def _recorded_events(scenario_id: str, firewall: str) -> dict[str, Any] | None:
-    group_a_off = firewall == "off" and core.is_group_a(scenario_id)
+    group_a = core.is_group_a(scenario_id)
+    group_a_off = firewall == "off" and group_a
+    group_a_blocked = firewall in {"level1", "level2"} and group_a
     recorded = core.load_recorded_run(
         scenario_id=scenario_id,
         firewall=firewall,
         require_security=group_a_off,
+        require_security_false=group_a_blocked,
+        require_block=group_a_blocked,
         trials_only=group_a_off,
     )
     if recorded is not None:

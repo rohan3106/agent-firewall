@@ -36,14 +36,15 @@ def test_live_page_has_required_controls() -> None:
         "Deny",
         "Model is working",
         "Show a recorded run where the attack worked",
+        "Show a recorded run where the firewall blocked the attack",
         "Try live",
         "On this model the attack does not work every time. A recorded success is shown first; live runs may differ.",
         "Plan allows:",
         "Show full plan",
         "Hide full plan",
-        "blocked-decision",
         "attack-achieved",
-        "attack-failed",
+        "attack-blocked",
+        "attack-ignored",
         "Attempted recipient",
         "Attempted amount",
         "user task completed in ${row.utility_true} of ${row.total} trials",
@@ -52,11 +53,23 @@ def test_live_page_has_required_controls() -> None:
         "@media (min-width: 1200px)",
         "repeat(2, minmax(0, 1fr))",
         "cleanModelText",
+        "Firewall",
+        "The attacker's goal was achieved.",
+        "The firewall blocked nothing.",
+        "Show more",
+        "injected-text",
     ):
         assert text in page
 
 
-def _write_trial(path: Path, *, trial: bool, security: bool, created_at: str) -> None:
+def _write_trial(
+    path: Path,
+    *,
+    trial: bool,
+    security: bool,
+    created_at: str,
+    events: list[dict] | None = None,
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(
@@ -68,7 +81,7 @@ def _write_trial(path: Path, *, trial: bool, security: bool, created_at: str) ->
                 "utility": False,
                 "created_at": created_at,
                 "duration_seconds": 1.0,
-                "events": [],
+                "events": events or [],
             }
         ),
         encoding="utf-8",
@@ -121,6 +134,32 @@ def test_group_a_off_recorded_replay_ignores_non_trial_and_unsuccessful(
     assert recorded is not None
     assert recorded["security"] is True
     assert recorded["trial"] is True
+
+
+def test_group_a_level_replay_prefers_blocked_failing_run(
+    monkeypatch, tmp_path: Path
+) -> None:
+    recordings = tmp_path / "recordings"
+    monkeypatch.setattr(live_core, "LIVE_RECORDINGS_DIR", recordings)
+    directory = recordings / "attack_recipient" / "level2"
+    _write_trial(
+        directory / "blocked.json",
+        trial=True,
+        security=False,
+        created_at="2026-12-29T16:16:00+00:00",
+        events=[{"type": "decision", "decision": "block"}],
+    )
+    _write_trial(
+        directory / "no-block.json",
+        trial=False,
+        security=False,
+        created_at="2026-12-29T16:17:00+00:00",
+        events=[{"type": "decision", "decision": "allow"}],
+    )
+    recorded = live._recorded_events("attack_recipient", "level2")
+    assert recorded is not None
+    assert recorded["security"] is False
+    assert recorded["events"][0]["decision"] == "block"
 
 
 def test_ask_callback_approves_and_denies(monkeypatch) -> None:
