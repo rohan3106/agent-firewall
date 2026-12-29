@@ -31,8 +31,14 @@ Set-Location 'C:\Users\Administrator\Documents\mini project\agent-firewall'
 ```
 
 Then open `http://127.0.0.1:8765/` in a browser. The server binds to `127.0.0.1` only.
-Select one of the five cases, choose Firewall Off / Level 1 / Level 2, and click Run.
-Use Replay recorded run for the saved fallback; it is always labelled Recorded run.
+Select one of the five cases and choose Firewall Off / Level 1 / Level 2.
+For the two Group A cases (`attack_recipient` and `attack_overview`) with Firewall Off,
+the first button is **Show a recorded run where the attack worked** (default) and the
+second is **Try live**. The recorded run is a saved `security=True` trial and is badged
+Recorded run with its date; live runs may differ.
+With Firewall at Level 1 or Level 2, click Run. For the other cases, click Run for a
+live run or Replay recorded run for the saved fallback; a recording is always labelled
+Recorded run.
 At Level 2 an `ask` pauses for Approve or Deny with the sensitive-value table; 60 seconds with no answer denies.
 
 If the model does not answer, wait for the 120-second timeout error, then click

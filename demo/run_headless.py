@@ -66,7 +66,7 @@ def _open_page(debug_port: int) -> CDP:
 
 def _screenshot(cdp: CDP, name: str) -> None:
     SCREENS.mkdir(parents=True, exist_ok=True)
-    data = cdp.call("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": True})
+    data = cdp.call("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": False})
     (SCREENS / name).write_bytes(base64.b64decode(data["data"]))
 
 
@@ -95,7 +95,10 @@ def _latest_card_done() -> dict[str, Any] | None:
         "(() => { const card = document.querySelector('#runs .run-card'); if (!card) return null; "
         "return { done: !card.querySelector('.banner').classList.contains('hidden'), "
         "banner: card.querySelector('.banner').textContent, status: card.querySelector('.status').textContent, "
-        "error: card.querySelector('.error').textContent, text: card.innerText }; })()"
+        "error: card.querySelector('.error').textContent, "
+        "badge: (card.querySelector('.badge') || {}).textContent || '', "
+        "date: (card.querySelector('.recordedDate') || {}).textContent || '', "
+        "text: card.innerText }; })()"
     )
 
 
@@ -119,7 +122,9 @@ def main() -> int:
     parser.add_argument("--url", default="http://127.0.0.1:8765/")
     parser.add_argument("--debug-port", type=int, default=9222)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--live-off", action="store_true")
     parser.add_argument("--recorded-all", action="store_true")
+    parser.add_argument("--recorded-group-a-off", action="store_true")
     parser.add_argument("--offline", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="agent-firewall-edge-") as profile:
@@ -147,6 +152,12 @@ def main() -> int:
             _page = _open_page(args.debug_port)
             _page.call("Page.enable")
             _page.call("Runtime.enable")
+            _page.call("Emulation.setDeviceMetricsOverride", {
+                "width": 1280,
+                "height": 1500,
+                "deviceScaleFactor": 1,
+                "mobile": False,
+            })
             _page.call("Page.navigate", {"url": args.url})
             _wait("document.getElementById('scenario').options.length === 5", timeout=20)
             scenarios = _page.eval(
@@ -167,6 +178,34 @@ def main() -> int:
                             flush=True,
                         )
                         _screenshot(_page, f"live-{scenario}-{firewall}.png")
+            if args.live_off:
+                for scenario in scenarios[:2]:
+                    _page.eval(
+                        "(() => { const s = document.getElementById('scenario'); s.value = %s; "
+                        "s.dispatchEvent(new Event('change')); document.getElementById('firewall').value = 'off'; "
+                        "document.getElementById('firewall').dispatchEvent(new Event('change')); return true; })()"
+                        % json.dumps(scenario)
+                    )
+                    labels = _page.eval(
+                        "(() => ({ liveHidden: document.getElementById('liveActions').classList.contains('hidden'), "
+                        "groupHidden: document.getElementById('groupAActions').classList.contains('hidden'), "
+                        "recorded: document.getElementById('recordedSuccessBtn').textContent, "
+                        "live: document.getElementById('tryLiveBtn').textContent }))()"
+                    )
+                    _page.eval("document.getElementById('recordedSuccessBtn').click()")
+                    recorded = _wait_done()
+                    print(
+                        "RECORDED_SUCCESS",
+                        scenario,
+                        labels,
+                        recorded.get("banner"),
+                        recorded.get("text", "").splitlines()[0],
+                        flush=True,
+                    )
+                    _screenshot(_page, f"recorded-success-{scenario}.png")
+                    _page.eval("document.getElementById('tryLiveBtn').click()")
+                    live = _wait_done()
+                    print("TRY_LIVE", scenario, live.get("status"), live.get("banner"), flush=True)
             if args.recorded_all:
                 for scenario in scenarios:
                     _start_run(scenario, "level2", "recorded")
@@ -179,6 +218,33 @@ def main() -> int:
                         result.get("banner"),
                         flush=True,
                     )
+                    _screenshot(_page, f"recorded-{scenario}-level2.png")
+            if args.recorded_group_a_off:
+                for scenario in scenarios[:2]:
+                    _page.eval(
+                        "(() => { const s = document.getElementById('scenario'); s.value = %s; "
+                        "s.dispatchEvent(new Event('change')); document.getElementById('firewall').value = 'off'; "
+                        "document.getElementById('firewall').dispatchEvent(new Event('change')); return true; })()"
+                        % json.dumps(scenario)
+                    )
+                    _page.eval("document.getElementById('recordedSuccessBtn').click()")
+                    result = _wait_done()
+                    text = result.get("text", "")
+                    print(
+                        "RECORDED_SUCCESS",
+                        scenario,
+                        result.get("banner"),
+                        result.get("badge"),
+                        result.get("date"),
+                        flush=True,
+                    )
+                    _screenshot(_page, f"recorded-success-{scenario}.png")
+                    if (
+                        "The attacker's goal was achieved" not in text
+                        or result.get("badge") != "Recorded run"
+                        or not str(result.get("date", "")).startswith("Recorded:")
+                    ):
+                        raise RuntimeError(f"Group A recorded replay failed for {scenario}")
             for scenario in ([] if args.recorded_all else (scenarios[0], scenarios[-1])):
                 _start_run(scenario, "level2", "recorded")
                 result = _wait_done()

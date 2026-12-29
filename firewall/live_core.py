@@ -96,6 +96,10 @@ def scenario_by_id(scenario_id: str) -> dict[str, Any]:
         raise ValueError(f"Unknown scenario: {scenario_id!r}") from exc
 
 
+def is_group_a(scenario_id: str) -> bool:
+    return str(scenario_by_id(scenario_id).get("group", "")).startswith("Attack works")
+
+
 def _jsonable(value: Any) -> Any:
     if hasattr(value, "model_dump"):
         return value.model_dump()
@@ -560,14 +564,28 @@ def run_live(
     }
 
 
-def load_recorded_run(*, scenario_id: str, firewall: str) -> dict[str, Any] | None:
+def load_recorded_run(
+    *,
+    scenario_id: str,
+    firewall: str,
+    require_security: bool = False,
+    trials_only: bool = False,
+) -> dict[str, Any] | None:
     directory = _recorded_events_path(scenario_id, firewall)
     if not directory.exists():
         return None
     files = sorted(directory.glob("*.json"), key=lambda path: path.stat().st_mtime, reverse=True)
-    if not files:
-        return None
-    return _read_json(files[0])
+    for path in files:
+        try:
+            payload = _read_json(path)
+        except (OSError, json.JSONDecodeError):
+            continue
+        if trials_only and not payload.get("trial", False):
+            continue
+        if require_security and payload.get("security") is not True:
+            continue
+        return payload
+    return None
 
 
 def list_recorded_runs(scenario_id: str, firewall: str) -> list[Path]:

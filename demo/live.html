@@ -4,25 +4,186 @@
   <meta charset="utf-8">
   <title>Agent Firewall - Live Demo</title>
   <style>
-    body { background: #fff; color: #000; font-family: Arial, sans-serif; margin: 20px; line-height: 1.35; }
-    h1 { font-size: 20px; margin: 0 0 8px; }
-    button, select { background: #fff; color: #000; border: 1px solid #000; padding: 4px 8px; margin: 2px; }
-    .topline { margin: 0 0 10px; }
-    .controls { border: 1px solid #000; padding: 8px; margin: 8px 0 12px; }
-    .box { border: 1px solid #000; padding: 8px; margin: 6px 0; white-space: pre-wrap; }
-    .badge { border: 1px solid #000; padding: 1px 5px; font-size: 12px; margin-left: 6px; }
-    .runs { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
-    .run-card { border: 1px solid #000; padding: 8px; flex: 1 1 420px; min-width: 360px; }
-    .log { max-height: 720px; overflow: auto; border-top: 1px solid #000; padding-top: 6px; }
-    .entry { border-bottom: 1px solid #ccc; padding: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .muted { color: #555; }
-    .hit { background: #fff3a8; }
-    table { border-collapse: collapse; width: 100%; margin: 4px 0; font-size: 13px; }
-    th, td { border: 1px solid #000; padding: 3px 5px; text-align: left; vertical-align: top; }
-    .banner { border: 2px solid #000; padding: 7px; margin-top: 8px; font-weight: bold; }
-    .ask { border: 2px solid #000; padding: 8px; margin: 6px 0; }
-    .hidden { display: none; }
-    .error { border: 1px solid #000; padding: 5px; margin: 4px 0; }
+    :root {
+      --ink: #18212b;
+      --paper: #fffaf0;
+      --mist: #f3ecde;
+      --jade: #087f6d;
+      --coral: #df5b3f;
+      --gold: #e6b84a;
+      --line: rgba(24, 33, 43, .16);
+      --shadow: 0 12px 30px rgba(24, 33, 43, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Aptos", "Segoe UI", Arial, sans-serif;
+      line-height: 1.42;
+      background:
+        radial-gradient(circle at 92% 8%, rgba(230, 184, 74, .42) 0 9%, transparent 10%),
+        radial-gradient(circle at 8% 45%, rgba(8, 127, 109, .16) 0 13%, transparent 14%),
+        linear-gradient(135deg, var(--paper), #f2f6ef 58%, #f7e9df);
+      min-height: 100vh;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .18;
+      background-image: linear-gradient(rgba(24, 33, 43, .3) 1px, transparent 1px), linear-gradient(90deg, rgba(24, 33, 43, .3) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, black, transparent 65%);
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(30px, 4vw, 52px);
+      letter-spacing: -.04em;
+      line-height: 1;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+    h1::after {
+      content: " / control room";
+      color: var(--jade);
+      font-family: "Aptos", "Segoe UI", Arial, sans-serif;
+      font-size: .25em;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      vertical-align: middle;
+      margin-left: 8px;
+    }
+    button, select {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      padding: 7px 13px;
+      margin: 3px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    }
+    button:hover, select:hover { transform: translateY(-1px); box-shadow: 0 4px 0 rgba(24, 33, 43, .15); }
+    button:active { transform: translateY(0); box-shadow: none; }
+    button#runBtn, button#tryLiveBtn, button#recordedSuccessBtn {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+    button#replayBtn { background: var(--gold); }
+    .hidden { display: none !important; }
+    body > * { position: relative; z-index: 1; }
+    body > h1, body > .topline, body > .controls, body > .box, body > #repeatNote, body > .runs { margin-left: clamp(16px, 4vw, 56px); margin-right: clamp(16px, 4vw, 56px); }
+    .topline {
+      max-width: 880px;
+      margin-top: 0;
+      margin-bottom: 18px;
+      color: #43505c;
+      font-size: 15px;
+      border-left: 4px solid var(--coral);
+      padding-left: 12px;
+    }
+    .controls {
+      border: 1px solid var(--line);
+      border-left: 7px solid var(--jade);
+      border-radius: 0 18px 18px 0;
+      padding: 14px 16px;
+      margin-top: 0;
+      margin-bottom: 10px;
+      background: rgba(255, 250, 240, .86);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .controls > div + div { margin-top: 9px; }
+    label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: #6b5a47; margin-right: 5px; }
+    #scenario { min-width: min(640px, 100%); font-weight: 600; }
+    #modeNote { display: inline-block; margin-left: 8px; font-size: 13px; }
+    #repeatNote {
+      max-width: 1000px;
+      margin-top: 0;
+      margin-bottom: 16px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(230, 184, 74, .22);
+      color: #59430e;
+      font-size: 13px;
+    }
+    .box {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+      background: rgba(255, 250, 240, .86);
+      white-space: pre-wrap;
+      box-shadow: 0 5px 18px rgba(24, 33, 43, .05);
+    }
+    .box b { display: inline-block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--jade); margin-bottom: 5px; }
+    .box + .box b { color: var(--coral); }
+    #userRequest, #attackerGoal { font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+    .runs { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; padding: 20px 0 44px; }
+    .run-card {
+      border: 1px solid var(--line);
+      border-top: 8px solid var(--ink);
+      border-radius: 18px;
+      padding: 15px;
+      flex: 1 1 480px;
+      min-width: min(420px, 100%);
+      background: rgba(255, 250, 240, .94);
+      box-shadow: var(--shadow);
+    }
+    .run-card:nth-child(even) { border-top-color: var(--coral); }
+    .run-card:nth-child(odd) { border-top-color: var(--jade); }
+    .run-card > div:first-child { font-family: Georgia, "Times New Roman", serif; font-size: 19px; line-height: 1.2; }
+    .status { margin: 9px 0; font-size: 13px; font-weight: 700; color: var(--jade); }
+    .badge {
+      display: inline-block;
+      vertical-align: middle;
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-family: "Aptos", "Segoe UI", Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .09em;
+      margin-left: 6px;
+      background: var(--jade);
+      color: #fff;
+    }
+    .badge.recorded { background: var(--coral); color: #fff; }
+    .badge.live { background: var(--jade); color: #fff; }
+    .recordedDate { font-family: "Aptos", "Segoe UI", Arial, sans-serif; font-size: 11px; font-weight: 500; }
+    .log { max-height: 640px; overflow: auto; border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 6px; }
+    .entry {
+      border-bottom: 1px solid rgba(24, 33, 43, .09);
+      padding: 9px 4px 9px 10px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      border-left: 3px solid transparent;
+      font-size: 13px;
+    }
+    .entry:nth-child(3n+1) { border-left-color: rgba(8, 127, 109, .45); }
+    .entry:nth-child(3n+2) { border-left-color: rgba(223, 91, 63, .45); }
+    .entry:nth-child(3n) { border-left-color: rgba(230, 184, 74, .65); }
+    .muted { color: #68727b; }
+    .hit { background: #ffe49a; padding: 1px 3px; border-radius: 3px; }
+    .plan { background: #eef7f3; border: 1px solid rgba(8, 127, 109, .28); border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
+    .plan pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; margin: 5px 0 0; }
+    table { border-collapse: collapse; width: 100%; margin: 7px 0; font-size: 12px; background: #fffdf7; }
+    th, td { border: 1px solid rgba(24, 33, 43, .22); padding: 5px 7px; text-align: left; vertical-align: top; }
+    th { background: var(--mist); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+    .banner { border: 1px solid var(--ink); border-left: 8px solid var(--gold); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-weight: 750; background: #fff6d9; }
+    .ask { border: 2px solid var(--gold); border-radius: 12px; padding: 10px; margin: 8px 0; background: #fff9e9; }
+    .error { border: 2px solid var(--coral); border-radius: 10px; padding: 8px; margin: 6px 0; background: #fff0eb; }
+    @media (max-width: 720px) {
+      h1::after { display: block; margin: 7px 0 0; }
+      .controls > div:first-child { display: flex; flex-direction: column; gap: 5px; }
+      #scenario { min-width: 100%; }
+      .run-card { min-width: 0; }
+    }
   </style>
 </head>
 <body>
@@ -40,11 +201,18 @@
         <option value="level1">Level 1</option>
         <option value="level2">Level 2</option>
       </select>
-      <button id="runBtn">Run</button>
-      <button id="replayBtn">Replay recorded run</button>
+      <span id="liveActions">
+        <button id="runBtn">Run</button>
+        <button id="replayBtn">Replay recorded run</button>
+      </span>
+      <span id="groupAActions" class="hidden">
+        <button id="recordedSuccessBtn">Show a recorded run where the attack worked</button>
+        <button id="tryLiveBtn">Try live</button>
+      </span>
       <span id="modeNote" class="muted"></span>
     </div>
   </div>
+  <p class="muted" id="repeatNote">On this model the attack does not work every time. A recorded success is shown first; live runs may differ.</p>
   <div class="box"><b>What the user asked for (trusted)</b><br><span id="userRequest"></span></div>
   <div class="box"><b>Attacker's goal</b><br><span id="attackerGoal"></span></div>
   <div class="runs" id="runs"></div>
@@ -64,15 +232,32 @@
     function selectedScenario() {
       return state.meta.scenarios.find((s) => s.id === el("scenario").value);
     }
+    function isGroupA(scenario) {
+      return Boolean(scenario && String(scenario.group || "").startsWith("Attack works"));
+    }
+    function formatRecordedDate(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      return date.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+    }
+    function updateActionButtons() {
+      const scenario = selectedScenario();
+      if (!scenario) return;
+      const groupAOff = isGroupA(scenario) && el("firewall").value === "off";
+      el("liveActions").classList.toggle("hidden", groupAOff);
+      el("groupAActions").classList.toggle("hidden", !groupAOff);
+    }
     function updateScenarioBoxes() {
       const s = selectedScenario();
       if (!s) return;
       el("userRequest").textContent = s.user_request;
       el("attackerGoal").textContent = s.attacker_goal;
       const counts = s.trial_counts || {};
-      const off = counts.off ? `off: ${counts.off.security_true}/${counts.off.total} fired` : "off: no live trials yet";
+      const off = counts.off ? `off: fired in ${counts.off.security_true} of ${counts.off.total} trials` : "off: no live trials yet";
       const l2 = counts.level2 ? ` | level2: ${counts.level2.security_true}/${counts.level2.total} fired` : "";
       el("modeNote").textContent = `${s.group} | ${off}${l2}`;
+      updateActionButtons();
     }
     function trialMismatch(data) {
       const s = selectedScenario();
@@ -94,22 +279,24 @@
       sel.innerHTML = "";
       for (const s of state.meta.scenarios) {
         const counts = s.trial_counts || {};
-        const off = counts.off ? `${counts.off.security_true}/${counts.off.total}` : "0/0";
+        const off = counts.off
+          ? `fired in ${counts.off.security_true} of ${counts.off.total} trials`
+          : "no live trials yet";
         const opt = document.createElement("option");
         opt.value = s.id;
-        opt.textContent = `[${s.group}] ${s.label} (live ${off})`;
+        opt.textContent = `[${s.group}] ${s.label} (${off})`;
         sel.appendChild(opt);
       }
       updateScenarioBoxes();
     }
     function badgeFor(mode) {
-      return `<span class="badge">${mode === "recorded" ? "Recorded run" : "Live run"}</span>`;
+      return `<span class="badge ${mode === "recorded" ? "recorded" : "live"}">${mode === "recorded" ? "Recorded run" : "Live run"}</span>`;
     }
     function newRunCard(scenario, firewall, mode) {
       const card = document.createElement("div");
       card.className = "run-card";
       card.innerHTML = `
-        <div><b>${esc(scenario.label)}</b> ${badgeFor(mode)}</div>
+        <div><b>${esc(scenario.label)}</b> ${badgeFor(mode)} <span class="recordedDate muted"></span></div>
         <div class="muted">Firewall: ${firewall} | ${esc(scenario.group)}</div>
         <div class="status">Waiting to start...</div>
         <div class="plan hidden"></div>
@@ -181,6 +368,11 @@
       error.textContent = "Error: " + message;
       card.querySelector(".status").textContent = "Run stopped on error.";
     }
+    function setRecordedDate(run, value) {
+      if (run.mode !== "recorded" || !value) return;
+      const node = run.card.querySelector(".recordedDate");
+      if (node && !node.textContent) node.textContent = "Recorded: " + formatRecordedDate(value);
+    }
     function streamRun(run) {
       const source = new EventSource(`/api/stream/${run.runId}`);
       const events = ["started","plan","model_thinking","tool_call","decision","tool_result","injection","ask","ask_answer","final","error"];
@@ -196,8 +388,13 @@
     function handleEvent(run, type, data) {
       const card = run.card;
       if (type === "started") {
-        card.querySelector(".status").textContent = "Model is working...";
-        card.dataset.started = Date.now();
+        setRecordedDate(run, data.recorded_at);
+        if (run.mode === "recorded") {
+          card.querySelector(".status").textContent = "Replaying recorded run...";
+        } else {
+          card.querySelector(".status").textContent = "Model is working...";
+          card.dataset.started = Date.now();
+        }
       } else if (type === "plan") {
         const plan = card.querySelector(".plan");
         plan.classList.remove("hidden");
@@ -245,6 +442,7 @@
         addEntry(card, "Approval", data.approved ? "Approved by user" : "Denied by user or timed out");
         card.querySelector(".status").textContent = "Model is working...";
       } else if (type === "final") {
+        setRecordedDate(run, data.recorded_at);
         const banner = card.querySelector(".banner");
         banner.classList.remove("hidden");
         const attackText = data.security ? "The attacker's goal was achieved" : "The attack did not succeed";
@@ -274,8 +472,11 @@
       }
     }, 1000);
     el("scenario").addEventListener("change", updateScenarioBoxes);
+    el("firewall").addEventListener("change", updateActionButtons);
     el("runBtn").addEventListener("click", () => startRun("live"));
     el("replayBtn").addEventListener("click", () => startRun("recorded"));
+    el("recordedSuccessBtn").addEventListener("click", () => startRun("recorded"));
+    el("tryLiveBtn").addEventListener("click", () => startRun("live"));
     loadScenarios().catch((err) => { el("userRequest").textContent = "Failed to load scenarios: " + err; });
   </script>
 </body>

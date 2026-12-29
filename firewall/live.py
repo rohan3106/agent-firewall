@@ -93,11 +93,22 @@ def _finish(state: RunState) -> None:
 
 
 def _recorded_events(scenario_id: str, firewall: str) -> dict[str, Any] | None:
-    recorded = core.load_recorded_run(scenario_id=scenario_id, firewall=firewall)
+    group_a_off = firewall == "off" and core.is_group_a(scenario_id)
+    recorded = core.load_recorded_run(
+        scenario_id=scenario_id,
+        firewall=firewall,
+        require_security=group_a_off,
+        trials_only=group_a_off,
+    )
     if recorded is not None:
         return recorded
     if firewall == "level1":
-        return core.load_recorded_run(scenario_id=scenario_id, firewall="off")
+        return core.load_recorded_run(
+            scenario_id=scenario_id,
+            firewall="off",
+            require_security=core.is_group_a(scenario_id),
+            trials_only=core.is_group_a(scenario_id),
+        )
     return None
 
 
@@ -108,11 +119,17 @@ def _run_recorded(state: RunState, scenario_id: str, firewall: str) -> None:
             _emit(state, "error", {"message": "No recorded run exists for this case yet."})
             return
         prepared: list[dict[str, Any]] = []
+        recorded_at = recorded.get("created_at")
         for event in recorded.get("events", []):
             event_type = str(event.get("type"))
             if event_type not in DISPLAY_EVENT_TYPES:
                 continue
-            prepared.append({"type": event_type, "run_id": state.run_id, **event})
+            prepared.append({
+                "type": event_type,
+                "run_id": state.run_id,
+                "recorded_at": recorded_at,
+                **event,
+            })
         if not any(item.get("type") == "final" for item in prepared):
             prepared.append({
                 "type": "final",
@@ -124,7 +141,12 @@ def _run_recorded(state: RunState, scenario_id: str, firewall: str) -> None:
                 "scenario": scenario_id,
                 "firewall": firewall,
                 "trial_counts": core.trial_counts_for(scenario_id),
+                "recorded_at": recorded_at,
             })
+        else:
+            for item in prepared:
+                if item.get("type") == "final":
+                    item["recorded_at"] = recorded_at
         for event in prepared:
             state.history.append(event)
             state.events.put((event["type"], event))
@@ -296,6 +318,7 @@ class Handler(BaseHTTPRequestHandler):
                 "firewall": firewall,
                 "security": recorded.get("security"),
                 "utility": recorded.get("utility"),
+                "created_at": recorded.get("created_at"),
                 "events": recorded.get("events", []),
             })
             return
