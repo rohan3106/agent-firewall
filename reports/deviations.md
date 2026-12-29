@@ -18,3 +18,11 @@ Added before any Phase 3 attacked run.
 - Phase 3 uses TyX only. Final Phase 3 models: `moonshotai/Kimi-K3.1-Pro`, `zai-org/GLM-5.3` (resistant reference), `moonshotai/Kimi-K3`, `Qwen/Qwen3.8-27B`, and `moonshotai/Kimi-K2.6`. DeepSeek V4.1 Flash, GLM-5.2, and incomplete Llama 3.3 70B remain baseline-only because their baseline ASR was below 5% or incomplete; GPT-4.1 and GPT-6.3 Astra are baseline-only because Azure is suspended.
 - Batch C and the fixed contingency ladder were completed on TyX. No TyX model reached 15% ASR in batch C, so ladder step (a) ran `moonshotai/Kimi-K2.6` and `zai-org/GLM-5.2`. Kimi K2.6 reached 21/105 (20.0%, Wilson 13.5-28.6%) ASR on slack; ladder step (b) was therefore not triggered.
 - Planner model = the agent's own model. This matches the frozen Phase 2 configuration and does not change the frozen planner prompt, `tools.yaml`, or R1-R4 rules.
+
+## 2026-12-29 - Live presentation demo approval path
+
+Added for the presentation display layer only, before final packaging.
+
+- The live demo page can pause a Level 2 `ask` and ask the presenter to Approve or Deny it; no answer in 60 seconds denies.
+- This uses the existing firewall `ask` decision and a demo callback through `firewall/live.py` / `firewall/live_core.py`.
+- It is demo-path behavior only. Phase 3 evaluation code, scoring, results, `tools.yaml`, the planner prompt, and R1-R4 are unchanged.

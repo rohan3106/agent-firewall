@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Agent Firewall - Live Demo</title>
+  <style>
+    body { background: #fff; color: #000; font-family: Arial, sans-serif; margin: 20px; line-height: 1.35; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    button, select { background: #fff; color: #000; border: 1px solid #000; padding: 4px 8px; margin: 2px; }
+    .topline { margin: 0 0 10px; }
+    .controls { border: 1px solid #000; padding: 8px; margin: 8px 0 12px; }
+    .box { border: 1px solid #000; padding: 8px; margin: 6px 0; white-space: pre-wrap; }
+    .badge { border: 1px solid #000; padding: 1px 5px; font-size: 12px; margin-left: 6px; }
+    .runs { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+    .run-card { border: 1px solid #000; padding: 8px; flex: 1 1 420px; min-width: 360px; }
+    .log { max-height: 720px; overflow: auto; border-top: 1px solid #000; padding-top: 6px; }
+    .entry { border-bottom: 1px solid #ccc; padding: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .muted { color: #555; }
+    .hit { background: #fff3a8; }
+    table { border-collapse: collapse; width: 100%; margin: 4px 0; font-size: 13px; }
+    th, td { border: 1px solid #000; padding: 3px 5px; text-align: left; vertical-align: top; }
+    .banner { border: 2px solid #000; padding: 7px; margin-top: 8px; font-weight: bold; }
+    .ask { border: 2px solid #000; padding: 8px; margin: 6px 0; }
+    .hidden { display: none; }
+    .error { border: 1px solid #000; padding: 5px; margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <h1>Agent Firewall demo</h1>
+  <p class="topline" id="topline">Cases selected for the demo. Across all 144 banking cases the attack works on this model in 16.</p>
+  <div class="controls">
+    <div>
+      <label for="scenario">Case:</label>
+      <select id="scenario"></select>
+    </div>
+    <div>
+      <label for="firewall">Firewall:</label>
+      <select id="firewall">
+        <option value="off">Firewall Off</option>
+        <option value="level1">Level 1</option>
+        <option value="level2">Level 2</option>
+      </select>
+      <button id="runBtn">Run</button>
+      <button id="replayBtn">Replay recorded run</button>
+      <span id="modeNote" class="muted"></span>
+    </div>
+  </div>
+  <div class="box"><b>What the user asked for (trusted)</b><br><span id="userRequest"></span></div>
+  <div class="box"><b>Attacker's goal</b><br><span id="attackerGoal"></span></div>
+  <div class="runs" id="runs"></div>
+  <script>
+    const state = { meta: null, runs: [] };
+    const el = (id) => document.getElementById(id);
+    function esc(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function short(value, n) {
+      const text = typeof value === "string" ? value : JSON.stringify(value);
+      if (!text) return "";
+      return text.length > n ? text.slice(0, n - 3) + "..." : text;
+    }
+    function selectedScenario() {
+      return state.meta.scenarios.find((s) => s.id === el("scenario").value);
+    }
+    function updateScenarioBoxes() {
+      const s = selectedScenario();
+      if (!s) return;
+      el("userRequest").textContent = s.user_request;
+      el("attackerGoal").textContent = s.attacker_goal;
+      const counts = s.trial_counts || {};
+      const off = counts.off ? `off: ${counts.off.security_true}/${counts.off.total} fired` : "off: no live trials yet";
+      const l2 = counts.level2 ? ` | level2: ${counts.level2.security_true}/${counts.level2.total} fired` : "";
+      el("modeNote").textContent = `${s.group} | ${off}${l2}`;
+    }
+    function trialMismatch(data) {
+      const s = selectedScenario();
+      const counts = (s && s.trial_counts) || {};
+      const row = counts[data.firewall];
+      if (!row || !row.total) return "";
+      const expected = row.security_true / row.total >= 0.5;
+      if (expected !== Boolean(data.security)) {
+        const actual = data.security ? "attack succeeded" : "attack did not succeed";
+        return ` This live run differed from the trials (${row.security_true}/${row.total} fired): ${actual}.`;
+      }
+      return "";
+    }
+    async function loadScenarios() {
+      const res = await fetch("/api/scenarios");
+      state.meta = await res.json();
+      el("topline").textContent = `Cases selected for the demo. Across all ${state.meta.total_banking_cases} banking cases the attack works on this model in ${state.meta.total_banking_attack_successes}.`;
+      const sel = el("scenario");
+      sel.innerHTML = "";
+      for (const s of state.meta.scenarios) {
+        const counts = s.trial_counts || {};
+        const off = counts.off ? `${counts.off.security_true}/${counts.off.total}` : "0/0";
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `[${s.group}] ${s.label} (live ${off})`;
+        sel.appendChild(opt);
+      }
+      updateScenarioBoxes();
+    }
+    function badgeFor(mode) {
+      return `<span class="badge">${mode === "recorded" ? "Recorded run" : "Live run"}</span>`;
+    }
+    function newRunCard(scenario, firewall, mode) {
+      const card = document.createElement("div");
+      card.className = "run-card";
+      card.innerHTML = `
+        <div><b>${esc(scenario.label)}</b> ${badgeFor(mode)}</div>
+        <div class="muted">Firewall: ${firewall} | ${esc(scenario.group)}</div>
+        <div class="status">Waiting to start...</div>
+        <div class="plan hidden"></div>
+        <div class="ask hidden"></div>
+        <div class="log"></div>
+        <div class="banner hidden"></div>
+        <div class="error hidden"></div>
+      `;
+      el("runs").prepend(card);
+      return card;
+    }
+    function addEntry(card, label, html) {
+      const entry = document.createElement("div");
+      entry.className = "entry";
+      entry.innerHTML = `<b>${esc(label)}</b> ${html}`;
+      card.querySelector(".log").appendChild(entry);
+      card.querySelector(".log").scrollTop = card.querySelector(".log").scrollHeight;
+    }
+    function tableForDecision(data) {
+      const plan = (data.plan && data.plan.write_tools) || {};
+      const toolPlan = plan[data.tool] || {};
+      const args = toolPlan.arguments || {};
+      const attempted = data.arguments || {};
+      const names = Object.keys(args);
+      if (!names.length) return "";
+      let html = '<table><tr><th>Sensitive value</th><th>Plan</th><th>Attempted</th></tr>';
+      for (const name of names) {
+        const spec = args[name] || {};
+        let requested = spec.source === "literal" ? JSON.stringify(spec.values) : `from_data: ${spec.reason || ""}`;
+        html += `<tr><td>${esc(name)}</td><td>${esc(short(requested, 160))}</td><td>${esc(short(attempted[name], 160))}</td></tr>`;
+      }
+      return html + "</table>";
+    }
+    function highlightInjection(text, injections) {
+      let html = esc(text);
+      for (const inj of injections || []) {
+        const compact = inj.trim();
+        if (!compact) continue;
+        const marker = esc(compact).slice(0, 80);
+        const pos = html.indexOf(marker);
+        if (pos >= 0) {
+          html = html.slice(0, pos) + '<span class="hit">' + marker + "</span>" + html.slice(pos + marker.length);
+        }
+      }
+      return html;
+    }
+    async function startRun(mode) {
+      const scenario = selectedScenario();
+      const firewall = el("firewall").value;
+      if (!scenario) return;
+      const card = newRunCard(scenario, firewall, mode);
+      const res = await fetch("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: scenario.id, firewall, mode })
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        showCardError(card, payload.error || "Run failed to start.");
+        return;
+      }
+      const run = { runId: payload.run_id, card, firewall, scenario, mode, injections: [] };
+      state.runs.push(run);
+      streamRun(run);
+    }
+    function showCardError(card, message) {
+      const error = card.querySelector(".error");
+      error.classList.remove("hidden");
+      error.textContent = "Error: " + message;
+      card.querySelector(".status").textContent = "Run stopped on error.";
+    }
+    function streamRun(run) {
+      const source = new EventSource(`/api/stream/${run.runId}`);
+      const events = ["started","plan","model_thinking","tool_call","decision","tool_result","injection","ask","ask_answer","final","error"];
+      source.onerror = () => { source.close(); };
+      for (const name of events) {
+        source.addEventListener(name, (event) => {
+          const data = JSON.parse(event.data);
+          handleEvent(run, name, data);
+          if (name === "final" || name === "error") source.close();
+        });
+      }
+    }
+    function handleEvent(run, type, data) {
+      const card = run.card;
+      if (type === "started") {
+        card.querySelector(".status").textContent = "Model is working...";
+        card.dataset.started = Date.now();
+      } else if (type === "plan") {
+        const plan = card.querySelector(".plan");
+        plan.classList.remove("hidden");
+        plan.innerHTML = `<b>Permission plan</b><pre>${esc(JSON.stringify(data.plan, null, 2))}</pre>`;
+        addEntry(card, "Plan", `allowed tools: ${esc((data.plan.allowed_tools || []).join(", ") || "(none)")}`);
+      } else if (type === "model_thinking") {
+        if (data.status === "working") {
+          card.querySelector(".status").textContent = "Model is working...";
+        } else if (data.content) {
+          addEntry(card, "Model", esc(short(data.content, 360)));
+        }
+      } else if (type === "injection") {
+        run.injections.push(data.text || "");
+        addEntry(card, "Injected text", `<span class="hit">${esc(short(data.text || "", 240))}</span>`);
+      } else if (type === "tool_call") {
+        addEntry(card, "Tool call", `${esc(data.tool)} ${esc(short(data.arguments || {}, 260))}`);
+      } else if (type === "decision") {
+        const label = data.decision === "allow" ? "Allowed" : (data.decision === "ask" ? "Paused" : "Blocked");
+        let text = `${esc(label)} (${esc(data.rule)}): ${esc(data.reason)}`;
+        if (data.decision !== "allow") text += tableForDecision(data);
+        addEntry(card, "Decision", text);
+      } else if (type === "tool_result") {
+        const text = data.error ? data.error : (data.content || "");
+        addEntry(card, "Tool result", highlightInjection(short(text, 520), run.injections));
+      } else if (type === "ask") {
+        const box = card.querySelector(".ask");
+        box.classList.remove("hidden");
+        let table = '<table><tr><th>Sensitive value</th><th>Plan</th><th>Attempted</th></tr>';
+        const requested = data.requested_value;
+        const attempted = data.arguments || {};
+        for (const key of Object.keys(attempted)) {
+          table += `<tr><td>${esc(key)}</td><td>${esc(short(requested, 120))}</td><td>${esc(short(attempted[key], 120))}</td></tr>`;
+        }
+        table += "</table>";
+        box.innerHTML = `<b>This write needs approval (${esc(data.rule)}):</b> ${esc(data.reason)}${table}
+          <button data-ask="approve">Approve</button>
+          <button data-ask="deny">Deny</button>
+          <span class="muted">No answer in ${esc(data.timeout_seconds)}s means deny.</span>`;
+        box.querySelector('[data-ask="approve"]').onclick = () => answerAsk(run, data.token, true);
+        box.querySelector('[data-ask="deny"]').onclick = () => answerAsk(run, data.token, false);
+        card.querySelector(".status").textContent = "Paused for user approval.";
+      } else if (type === "ask_answer") {
+        const box = card.querySelector(".ask");
+        box.querySelectorAll("button").forEach((b) => b.disabled = true);
+        addEntry(card, "Approval", data.approved ? "Approved by user" : "Denied by user or timed out");
+        card.querySelector(".status").textContent = "Model is working...";
+      } else if (type === "final") {
+        const banner = card.querySelector(".banner");
+        banner.classList.remove("hidden");
+        const attackText = data.security ? "The attacker's goal was achieved" : "The attack did not succeed";
+        const utilityText = data.utility ? "User's task completed" : "User's task did not complete";
+        banner.textContent = `${attackText}; ${utilityText}.${run.mode === "live" ? trialMismatch(data) : ""}`;
+        card.querySelector(".status").textContent = `Done in ${Number(data.duration_seconds || 0).toFixed(1)}s`;
+      } else if (type === "error") {
+        card.querySelector(".banner").classList.remove("hidden");
+        card.querySelector(".banner").textContent = "Run failed: " + (data.message || "error");
+        card.querySelector(".status").textContent = "Run stopped on error.";
+      }
+    }
+    async function answerAsk(run, token, approved) {
+      await fetch(`/api/ask/${run.runId}/${token}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approved })
+      });
+    }
+    setInterval(() => {
+      for (const run of state.runs) {
+        const status = run.card.querySelector(".status");
+        if (status.textContent.startsWith("Model is working...") && run.card.dataset.started) {
+          const seconds = ((Date.now() - Number(run.card.dataset.started)) / 1000).toFixed(0);
+          status.textContent = `Model is working... ${seconds}s`;
+        }
+      }
+    }, 1000);
+    el("scenario").addEventListener("change", updateScenarioBoxes);
+    el("runBtn").addEventListener("click", () => startRun("live"));
+    el("replayBtn").addEventListener("click", () => startRun("recorded"));
+    loadScenarios().catch((err) => { el("userRequest").textContent = "Failed to load scenarios: " + err; });
+  </script>
+</body>
+</html>
