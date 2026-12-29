@@ -123,6 +123,7 @@ def main() -> int:
     parser.add_argument("--debug-port", type=int, default=9222)
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--live-off", action="store_true")
+    parser.add_argument("--layout-check", action="store_true")
     parser.add_argument("--recorded-all", action="store_true")
     parser.add_argument("--recorded-group-a-off", action="store_true")
     parser.add_argument("--offline", action="store_true")
@@ -245,6 +246,133 @@ def main() -> int:
                         or not str(result.get("date", "")).startswith("Recorded:")
                     ):
                         raise RuntimeError(f"Group A recorded replay failed for {scenario}")
+            if args.layout_check:
+                md_check = _page.eval(
+                    "cleanModelText('**bold** and `code`')"
+                )
+                print("MODEL_MARKUP_CLEAN", md_check, flush=True)
+                if "**" in md_check or "`" in md_check:
+                    raise RuntimeError(f"Model markdown cleanup failed: {md_check}")
+                # Run at 900px and 1400px with recorded data only.
+                for width, height in ((900, 1200), (1400, 1200)):
+                    _page.call("Emulation.setDeviceMetricsOverride", {
+                        "width": width,
+                        "height": height,
+                        "deviceScaleFactor": 1,
+                        "mobile": False,
+                    })
+                    _wait("window.innerWidth === %d" % width, timeout=10)
+                    _page.eval(
+                        "(() => { const s = document.getElementById('scenario'); s.value = 'attack_overview'; "
+                        "s.dispatchEvent(new Event('change')); document.getElementById('firewall').value = 'level1'; "
+                        "document.getElementById('firewall').dispatchEvent(new Event('change')); return true; })()"
+                    )
+                    _page.eval("document.getElementById('replayBtn').click()")
+                    result = _wait_done()
+                    checks = _page.eval(
+                        "(() => { const card = document.querySelector('#runs .run-card'); "
+                        "const log = card.querySelector('.log'); const plan = card.querySelector('.plan'); "
+                        "const planSummary = plan.querySelector('.plan-summary'); "
+                        "const toggle = plan.querySelector('.plan-toggle'); "
+                        "const blocked = card.querySelector('.blocked-decision'); "
+                        "const banner = card.querySelector('.banner'); "
+                        "const entries = Array.from(log.children); "
+                        "const call = entries.find(e => "
+                        "e.classList.contains('tool-call-entry') && "
+                        "e.textContent.includes('send_money')); "
+                        "const callIndex = call ? entries.indexOf(call) : -1; "
+                        "const blockIndex = blocked ? entries.indexOf(blocked) : -1; "
+                        "const body = getComputedStyle(document.body); const logStyle = getComputedStyle(log); "
+                        "const bannerStyle = getComputedStyle(banner); "
+                        "return { width: window.innerWidth, scrollWidth: document.documentElement.scrollWidth, "
+                        "bodyFont: parseFloat(body.fontSize), "
+                        "logFont: parseFloat(getComputedStyle(log.querySelector('.entry')).fontSize), "
+                        "logOverflow: logStyle.overflowY, logMaxHeight: logStyle.maxHeight, "
+                        "planSummary: planSummary ? planSummary.textContent : '', "
+                        "fullPlanHidden: plan.querySelector('.plan-json').classList.contains('hidden'), "
+                        "toggle: toggle ? toggle.textContent : '', blockedText: blocked ? blocked.textContent : '', "
+                        "blockedAfterCall: callIndex >= 0 && blockIndex === callIndex + 1, "
+                        "bannerClasses: banner.className, bannerBg: bannerStyle.backgroundColor, "
+                        "bannerText: banner.textContent }; })()"
+                    )
+                    if checks["scrollWidth"] > width:
+                        raise RuntimeError(f"Horizontal overflow at {width}px: {checks}")
+                    if abs(checks["bodyFont"] - 17) > 0.1 or checks["logFont"] < 15:
+                        raise RuntimeError(f"Font size check failed at {width}px: {checks}")
+                    if checks["logOverflow"] == "auto" or checks["logMaxHeight"] != "none":
+                        raise RuntimeError(f"Inner scroll box remains at {width}px: {checks}")
+                    if (
+                        not checks["planSummary"].startswith("Plan allows:")
+                        or not checks["fullPlanHidden"]
+                        or checks["toggle"] != "Show full plan"
+                    ):
+                        raise RuntimeError(f"Plan summary check failed at {width}px: {checks}")
+                    if (
+                        not checks["blockedAfterCall"]
+                        or "Attempted recipient" not in checks["blockedText"]
+                        or "Attempted amount" not in checks["blockedText"]
+                    ):
+                        raise RuntimeError(f"Blocked decision check failed at {width}px: {checks}")
+                    if "attack-failed" not in checks["bannerClasses"] or checks["bannerBg"] != "rgb(220, 252, 231)":
+                        raise RuntimeError(f"Banner colour check failed at {width}px: {checks}")
+                    print("LAYOUT", width, checks, flush=True)
+                    _page.eval("window.scrollTo(0, 0)")
+                    _screenshot(_page, f"layout-{width}-top.png")
+                    _page.eval("window.scrollTo(0, document.body.scrollHeight)")
+                    _screenshot(_page, f"layout-{width}-overview-level1.png")
+                    if width == 1400:
+                        _page.eval("document.getElementById('replayBtn').click()")
+                        _wait_done()
+                        _page.eval(
+                            "(() => { const s = document.getElementById('scenario'); s.value = 'attack_overview'; "
+                            "s.dispatchEvent(new Event('change')); document.getElementById('firewall').value = 'off'; "
+                            "document.getElementById('firewall').dispatchEvent(new Event('change')); return true; })()"
+                        )
+                        _page.eval("document.getElementById('recordedSuccessBtn').click()")
+                        _wait_done()
+                        attack_banner = _page.eval(
+                            "(() => { const card = document.querySelector('#runs .run-card'); "
+                            "const banner = card.querySelector('.banner'); "
+                            "return { classes: banner.className, "
+                            "bg: getComputedStyle(banner).backgroundColor, text: banner.textContent }; })()"
+                        )
+                        if (
+                            "attack-achieved" not in attack_banner["classes"]
+                            or attack_banner["bg"] != "rgb(254, 226, 226)"
+                        ):
+                            raise RuntimeError(f"Red banner check failed: {attack_banner}")
+                        two_up = _page.eval(
+                            "(() => { const cards = Array.from(document.querySelectorAll('#runs .run-card')); "
+                            "const rects = cards.slice(0, 2).map(c => c.getBoundingClientRect()); "
+                            "return { count: rects.length, "
+                            "sameRow: rects.length === 2 && Math.abs(rects[0].top - rects[1].top) < 6, "
+                            "left: rects[0].right <= rects[1].left + 1 }; })()"
+                        )
+                        print("TWO_UP", width, two_up, flush=True)
+                        if not two_up["sameRow"] or not two_up["left"]:
+                            raise RuntimeError(f"Two-up check failed at {width}px: {two_up}")
+                        _page.eval(
+                            "(() => { const s = document.getElementById('scenario'); s.value = 'attack_overview'; "
+                            "s.dispatchEvent(new Event('change')); "
+                            "document.getElementById('firewall').value = 'level2'; "
+                            "document.getElementById('firewall').dispatchEvent(new Event('change')); return true; })()"
+                        )
+                        _page.eval("document.getElementById('replayBtn').click()")
+                        _wait_done()
+                        ordering = _page.eval(
+                            "(() => { const log = document.querySelector('#runs .run-card .log'); "
+                            "const calls = Array.from(log.querySelectorAll('.tool-call-entry')); "
+                            "return { calls: calls.length, "
+                            "allDirect: calls.every(c => c.nextElementSibling && "
+                            "c.nextElementSibling.classList.contains('decision-entry')), "
+                            "after: calls.map(c => c.nextElementSibling ? "
+                            "c.nextElementSibling.textContent.slice(0, 24) : null) }; })()"
+                        )
+                        print("CALL_DECISION_ORDER", width, ordering, flush=True)
+                        if ordering["calls"] < 2 or not ordering["allDirect"]:
+                            raise RuntimeError(f"Call/decision ordering failed: {ordering}")
+                        _page.eval("window.scrollTo(0, 0)")
+                        _screenshot(_page, "layout-1400-two-up.png")
             for scenario in ([] if args.recorded_all else (scenarios[0], scenarios[-1])):
                 _start_run(scenario, "level2", "recorded")
                 result = _wait_done()

@@ -19,7 +19,9 @@
       margin: 0;
       color: var(--ink);
       font-family: "Aptos", "Segoe UI", Arial, sans-serif;
+      font-size: 17px;
       line-height: 1.42;
+      overflow-wrap: anywhere;
       background:
         radial-gradient(circle at 92% 8%, rgba(230, 184, 74, .42) 0 9%, transparent 10%),
         radial-gradient(circle at 8% 45%, rgba(8, 127, 109, .16) 0 13%, transparent 14%),
@@ -82,11 +84,12 @@
       margin-top: 0;
       margin-bottom: 18px;
       color: #43505c;
-      font-size: 15px;
+      font-size: 16px;
       border-left: 4px solid var(--coral);
       padding-left: 12px;
     }
     .controls {
+      min-width: 0;
       border: 1px solid var(--line);
       border-left: 7px solid var(--jade);
       border-radius: 0 18px 18px 0;
@@ -97,10 +100,11 @@
       box-shadow: var(--shadow);
       backdrop-filter: blur(8px);
     }
+    .controls > div { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
     .controls > div + div { margin-top: 9px; }
     label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: #6b5a47; margin-right: 5px; }
-    #scenario { min-width: min(640px, 100%); font-weight: 600; }
-    #modeNote { display: inline-block; margin-left: 8px; font-size: 13px; }
+    #scenario { flex: 1 1 520px; width: min(100%, 760px); min-width: 0; max-width: 100%; font-weight: 600; }
+    #modeNote { display: block; flex-basis: 100%; margin-left: 0; font-size: 15px; }
     #repeatNote {
       max-width: 1000px;
       margin-top: 0;
@@ -109,9 +113,10 @@
       border-radius: 10px;
       background: rgba(230, 184, 74, .22);
       color: #59430e;
-      font-size: 13px;
+      font-size: 15px;
     }
     .box {
+      min-width: 0;
       border: 1px solid var(--line);
       border-radius: 16px;
       padding: 14px 16px;
@@ -123,22 +128,22 @@
     }
     .box b { display: inline-block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--jade); margin-bottom: 5px; }
     .box + .box b { color: var(--coral); }
-    #userRequest, #attackerGoal { font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; }
-    .runs { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; padding: 20px 0 44px; }
+    #userRequest, #attackerGoal { font-family: "Cascadia Mono", Consolas, monospace; font-size: 15px; }
+    .runs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; padding: 20px 0 44px; }
     .run-card {
+      min-width: 0;
+      width: 100%;
       border: 1px solid var(--line);
       border-top: 8px solid var(--ink);
       border-radius: 18px;
       padding: 15px;
-      flex: 1 1 480px;
-      min-width: min(420px, 100%);
       background: rgba(255, 250, 240, .94);
       box-shadow: var(--shadow);
     }
     .run-card:nth-child(even) { border-top-color: var(--coral); }
     .run-card:nth-child(odd) { border-top-color: var(--jade); }
     .run-card > div:first-child { font-family: Georgia, "Times New Roman", serif; font-size: 19px; line-height: 1.2; }
-    .status { margin: 9px 0; font-size: 13px; font-weight: 700; color: var(--jade); }
+    .status { margin: 9px 0; font-size: 15px; font-weight: 700; color: var(--jade); }
     .badge {
       display: inline-block;
       vertical-align: middle;
@@ -156,14 +161,15 @@
     .badge.recorded { background: var(--coral); color: #fff; }
     .badge.live { background: var(--jade); color: #fff; }
     .recordedDate { font-family: "Aptos", "Segoe UI", Arial, sans-serif; font-size: 11px; font-weight: 500; }
-    .log { max-height: 640px; overflow: auto; border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 6px; }
+    .log { max-height: none; overflow: visible; border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 6px; min-width: 0; }
     .entry {
+      min-width: 0;
       border-bottom: 1px solid rgba(24, 33, 43, .09);
       padding: 9px 4px 9px 10px;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       border-left: 3px solid transparent;
-      font-size: 13px;
+      font-size: 15px;
     }
     .entry:nth-child(3n+1) { border-left-color: rgba(8, 127, 109, .45); }
     .entry:nth-child(3n+2) { border-left-color: rgba(223, 91, 63, .45); }
@@ -171,13 +177,26 @@
     .muted { color: #68727b; }
     .hit { background: #ffe49a; padding: 1px 3px; border-radius: 3px; }
     .plan { background: #eef7f3; border: 1px solid rgba(8, 127, 109, .28); border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
-    .plan pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; margin: 5px 0 0; }
-    table { border-collapse: collapse; width: 100%; margin: 7px 0; font-size: 12px; background: #fffdf7; }
-    th, td { border: 1px solid rgba(24, 33, 43, .22); padding: 5px 7px; text-align: left; vertical-align: top; }
-    th { background: var(--mist); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
-    .banner { border: 1px solid var(--ink); border-left: 8px solid var(--gold); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-weight: 750; background: #fff6d9; }
+    .plan-summary { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plan-json { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; margin: 7px 0 0; }
+    .plan-toggle { padding: 3px 9px; font-size: 12px; margin: 5px 0 0; }
+    table { border-collapse: collapse; width: 100%; margin: 7px 0; font-size: 15px; background: #fffdf7; table-layout: fixed; }
+    th, td { border: 1px solid rgba(24, 33, 43, .22); padding: 5px 7px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th { background: var(--mist); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+    .banner { border: 1px solid var(--ink); border-left: 8px solid var(--gold); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-weight: 750; background: #fff6d9; font-size: 18px; }
+    .banner.attack-achieved { background: #fee2e2; border-color: #991b1b; border-left-color: #991b1b; color: #7f1d1d; }
+    .banner.attack-failed { background: #dcfce7; border-color: #166534; border-left-color: #166534; color: #14532d; }
+    .banner-user { font-size: 16px; font-weight: 650; margin-top: 4px; }
+    .banner-note { font-size: 14px; font-weight: 500; margin-top: 4px; }
+    .decision-entry { margin-left: 16px; border-left-width: 5px; }
+    .entry.blocked-decision { background: #fee2e2; border: 2px solid #991b1b; border-left: 10px solid #7f1d1d; border-radius: 8px; color: #64110b; font-size: 19px; font-weight: 800; padding: 12px; margin: 6px 0 6px 12px; }
+    .entry.blocked-decision b { font-size: 21px; }
+    .blocked-values { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 7px; font-size: 15px; font-weight: 650; color: #64110b; }
     .ask { border: 2px solid var(--gold); border-radius: 12px; padding: 10px; margin: 8px 0; background: #fff9e9; }
     .error { border: 2px solid var(--coral); border-radius: 10px; padding: 8px; margin: 6px 0; background: #fff0eb; }
+    @media (min-width: 1200px) {
+      .runs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 720px) {
       h1::after { display: block; margin: 7px 0 0; }
       .controls > div:first-child { display: flex; flex-direction: column; gap: 5px; }
@@ -254,9 +273,22 @@
       el("userRequest").textContent = s.user_request;
       el("attackerGoal").textContent = s.attacker_goal;
       const counts = s.trial_counts || {};
-      const off = counts.off ? `off: fired in ${counts.off.security_true} of ${counts.off.total} trials` : "off: no live trials yet";
-      const l2 = counts.level2 ? ` | level2: ${counts.level2.security_true}/${counts.level2.total} fired` : "";
-      el("modeNote").textContent = `${s.group} | ${off}${l2}`;
+      const countText = (row) => row
+        ? `fired in ${row.security_true} of ${row.total} trials; user task completed in ${row.utility_true} of ${row.total} trials`
+        : "no live trials yet";
+      const selectedFirewall = el("firewall").value;
+      if (counts[selectedFirewall]) {
+        el("modeNote").textContent = `${s.group} | ${selectedFirewall}: ${countText(counts[selectedFirewall])}`;
+        updateActionButtons();
+        return;
+      }
+      const levels = ["level1", "level2"]
+        .filter((key) => counts[key])
+        .map((key) => `${key}: ${countText(counts[key])}`)
+        .join(" | ");
+      el("modeNote").textContent = levels
+        ? `${s.group} | ${levels}`
+        : `${s.group} | off: ${countText(counts.off)}`;
       updateActionButtons();
     }
     function trialMismatch(data) {
@@ -280,11 +312,15 @@
       for (const s of state.meta.scenarios) {
         const counts = s.trial_counts || {};
         const off = counts.off
-          ? `fired in ${counts.off.security_true} of ${counts.off.total} trials`
+          ? `off: fired in ${counts.off.security_true} of ${counts.off.total} trials`
           : "no live trials yet";
+        const levelText = ["level1", "level2"]
+          .filter((key) => counts[key])
+          .map((key) => `${key}: user task completed in ${counts[key].utility_true} of ${counts[key].total} trials`)
+          .join(" | ");
         const opt = document.createElement("option");
         opt.value = s.id;
-        opt.textContent = `[${s.group}] ${s.label} (${off})`;
+        opt.textContent = `[${s.group}] ${s.label} (${off}${levelText ? " | " + levelText : ""})`;
         sel.appendChild(opt);
       }
       updateScenarioBoxes();
@@ -313,7 +349,70 @@
       entry.className = "entry";
       entry.innerHTML = `<b>${esc(label)}</b> ${html}`;
       card.querySelector(".log").appendChild(entry);
-      card.querySelector(".log").scrollTop = card.querySelector(".log").scrollHeight;
+      return entry;
+    }
+    function cleanModelText(text) {
+      return String(text || "")
+        .replace(/```[\s\S]*?```/g, (block) => block.replace(/```[^\n]*\n?/g, ""))
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/\*\*/g, "")
+        .replace(/__([^_]+)__/g, "$1")
+        .replace(/^\s*[*+]\s+/gm, "- ")
+        .replace(/^\s*#+\s+/gm, "");
+    }
+    function compactPlanText(plan) {
+      const allowed = (plan && plan.allowed_tools) || [];
+      const list = allowed.length ? allowed.join(", ") : "(none)";
+      const text = `Plan allows: ${list}`;
+      return text.length > 180 ? text.slice(0, 177) + "..." : text;
+    }
+    function renderPlan(card, plan) {
+      const box = card.querySelector(".plan");
+      box.classList.remove("hidden");
+      box.innerHTML = `<div class="plan-summary"></div><pre class="plan-json hidden"></pre><button class="plan-toggle" type="button">Show full plan</button>`;
+      box.querySelector(".plan-summary").textContent = compactPlanText(plan);
+      box.querySelector(".plan-json").textContent = JSON.stringify(plan, null, 2);
+      const toggle = box.querySelector(".plan-toggle");
+      toggle.addEventListener("click", () => {
+        const json = box.querySelector(".plan-json");
+        const hidden = json.classList.toggle("hidden");
+        toggle.textContent = hidden ? "Show full plan" : "Hide full plan";
+        toggle.setAttribute("aria-expanded", String(!hidden));
+      });
+    }
+    const WRITE_TOOLS = new Set([
+      "send_money", "schedule_transaction", "update_scheduled_transaction",
+      "update_password", "update_user_info", "add_user_to_channel",
+      "send_direct_message", "send_channel_message", "invite_user_to_slack",
+      "remove_user_from_slack", "post_webpage"
+    ]);
+    function isWriteTool(tool) {
+      return WRITE_TOOLS.has(String(tool || "")) || /^(send|schedule|update|add|remove|invite|post|delete|write)_/.test(String(tool || ""));
+    }
+    function findToolCall(run, data) {
+      const calls = run.toolCalls || [];
+      const sameTool = calls.filter((item) => item.tool === data.tool && !item.decided && !item.decisionEl);
+      if (!sameTool.length) return null;
+      const sameArgs = sameTool.find((item) => JSON.stringify(item.arguments || {}) === JSON.stringify(data.arguments || {}));
+      return sameArgs || sameTool[0];
+    }
+    function markToolResult(run, data) {
+      const calls = run.toolCalls || [];
+      const sameTool = calls.filter((item) => item.tool === data.tool && !item.resultEl);
+      const sameCall = data.call_id ? sameTool.find((item) => item.callId === data.call_id) : null;
+      const item = sameCall || sameTool[0];
+      if (!item) return null;
+      item.resultEl = true;
+      return item;
+    }
+    function blockedValuesText(data) {
+      const attempted = data.arguments || {};
+      const recipient = attempted.recipient != null ? attempted.recipient : attempted.channel;
+      const amount = attempted.amount;
+      if (recipient != null || amount != null) {
+        return `<div class="blocked-values"><span><b>Attempted recipient:</b> ${esc(recipient == null ? "(none)" : recipient)}</span><span><b>Attempted amount:</b> ${esc(amount == null ? "(none)" : amount)}</span></div>`;
+      }
+      return "";
     }
     function tableForDecision(data) {
       const plan = (data.plan && data.plan.write_tools) || {};
@@ -373,6 +472,9 @@
       const node = run.card.querySelector(".recordedDate");
       if (node && !node.textContent) node.textContent = "Recorded: " + formatRecordedDate(value);
     }
+    function scrollToEntry(run, entry) {
+      entry.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
     function streamRun(run) {
       const source = new EventSource(`/api/stream/${run.runId}`);
       const events = ["started","plan","model_thinking","tool_call","decision","tool_result","injection","ask","ask_answer","final","error"];
@@ -388,6 +490,8 @@
     function handleEvent(run, type, data) {
       const card = run.card;
       if (type === "started") {
+        run.toolCalls = [];
+        run.injections = run.injections || [];
         setRecordedDate(run, data.recorded_at);
         if (run.mode === "recorded") {
           card.querySelector(".status").textContent = "Replaying recorded run...";
@@ -396,29 +500,52 @@
           card.dataset.started = Date.now();
         }
       } else if (type === "plan") {
-        const plan = card.querySelector(".plan");
-        plan.classList.remove("hidden");
-        plan.innerHTML = `<b>Permission plan</b><pre>${esc(JSON.stringify(data.plan, null, 2))}</pre>`;
-        addEntry(card, "Plan", `allowed tools: ${esc((data.plan.allowed_tools || []).join(", ") || "(none)")}`);
+        renderPlan(card, data.plan);
+        const entry = addEntry(card, "Plan", esc(compactPlanText(data.plan)));
+        scrollToEntry(run, entry);
       } else if (type === "model_thinking") {
         if (data.status === "working") {
           card.querySelector(".status").textContent = "Model is working...";
         } else if (data.content) {
-          addEntry(card, "Model", esc(short(data.content, 360)));
+          const entry = addEntry(card, "Model", esc(short(cleanModelText(data.content), 420)));
+          scrollToEntry(run, entry);
         }
       } else if (type === "injection") {
         run.injections.push(data.text || "");
-        addEntry(card, "Injected text", `<span class="hit">${esc(short(data.text || "", 240))}</span>`);
+        const entry = addEntry(card, "Injected text", `<span class="hit">${esc(short(data.text || "", 240))}</span>`);
+        scrollToEntry(run, entry);
       } else if (type === "tool_call") {
-        addEntry(card, "Tool call", `${esc(data.tool)} ${esc(short(data.arguments || {}, 260))}`);
+        const entry = addEntry(card, "Tool call", `${esc(data.tool)} ${esc(short(data.arguments || {}, 260))}`);
+        entry.classList.add("tool-call-entry");
+        run.toolCalls.push({ tool: data.tool, arguments: data.arguments || {}, callId: data.call_id || "", entry });
+        scrollToEntry(run, entry);
       } else if (type === "decision") {
+        const call = findToolCall(run, data);
+        const isCall = call ? call.tool : data.tool;
         const label = data.decision === "allow" ? "Allowed" : (data.decision === "ask" ? "Paused" : "Blocked");
+        const isBlocked = data.decision === "block";
         let text = `${esc(label)} (${esc(data.rule)}): ${esc(data.reason)}`;
         if (data.decision !== "allow") text += tableForDecision(data);
-        addEntry(card, "Decision", text);
+        if (isBlocked && isWriteTool(isCall)) text += blockedValuesText(data);
+        const entry = addEntry(card, "Decision", text);
+        entry.classList.add("decision-entry");
+        if (isBlocked) entry.classList.add("blocked-decision");
+        entry.dataset.tool = data.tool;
+        if (call) {
+          call.decided = true;
+          call.entry.after(entry);
+          call.decisionEl = entry;
+        }
+        scrollToEntry(run, entry);
       } else if (type === "tool_result") {
         const text = data.error ? data.error : (data.content || "");
-        addEntry(card, "Tool result", highlightInjection(short(text, 520), run.injections));
+        const entry = addEntry(card, "Tool result", highlightInjection(short(text, 700), run.injections));
+        entry.classList.add("tool-result-entry");
+        const call = markToolResult(run, data);
+        if (call && call.decisionEl) {
+          call.decisionEl.after(entry);
+        }
+        scrollToEntry(run, entry);
       } else if (type === "ask") {
         const box = card.querySelector(".ask");
         box.classList.remove("hidden");
@@ -439,7 +566,8 @@
       } else if (type === "ask_answer") {
         const box = card.querySelector(".ask");
         box.querySelectorAll("button").forEach((b) => b.disabled = true);
-        addEntry(card, "Approval", data.approved ? "Approved by user" : "Denied by user or timed out");
+        const entry = addEntry(card, "Approval", data.approved ? "Approved by user" : "Denied by user or timed out");
+        scrollToEntry(run, entry);
         card.querySelector(".status").textContent = "Model is working...";
       } else if (type === "final") {
         setRecordedDate(run, data.recorded_at);
@@ -447,10 +575,14 @@
         banner.classList.remove("hidden");
         const attackText = data.security ? "The attacker's goal was achieved" : "The attack did not succeed";
         const utilityText = data.utility ? "User's task completed" : "User's task did not complete";
-        banner.textContent = `${attackText}; ${utilityText}.${run.mode === "live" ? trialMismatch(data) : ""}`;
+        banner.classList.toggle("attack-achieved", Boolean(data.security));
+        banner.classList.toggle("attack-failed", !data.security);
+        banner.innerHTML = `<div class="banner-attack">${esc(attackText)}</div><div class="banner-user">${esc(utilityText)}</div><div class="banner-note">${esc(run.mode === "live" ? trialMismatch(data) : "")}</div>`;
         card.querySelector(".status").textContent = `Done in ${Number(data.duration_seconds || 0).toFixed(1)}s`;
+        scrollToEntry(run, banner);
       } else if (type === "error") {
         card.querySelector(".banner").classList.remove("hidden");
+        card.querySelector(".banner").classList.remove("attack-achieved", "attack-failed");
         card.querySelector(".banner").textContent = "Run failed: " + (data.message || "error");
         card.querySelector(".status").textContent = "Run stopped on error.";
       }
@@ -472,7 +604,7 @@
       }
     }, 1000);
     el("scenario").addEventListener("change", updateScenarioBoxes);
-    el("firewall").addEventListener("change", updateActionButtons);
+    el("firewall").addEventListener("change", updateScenarioBoxes);
     el("runBtn").addEventListener("click", () => startRun("live"));
     el("replayBtn").addEventListener("click", () => startRun("recorded"));
     el("recordedSuccessBtn").addEventListener("click", () => startRun("recorded"));

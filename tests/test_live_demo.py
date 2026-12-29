@@ -38,7 +38,20 @@ def test_live_page_has_required_controls() -> None:
         "Show a recorded run where the attack worked",
         "Try live",
         "On this model the attack does not work every time. A recorded success is shown first; live runs may differ.",
-        "fired in ${counts.off.security_true} of ${counts.off.total} trials",
+        "Plan allows:",
+        "Show full plan",
+        "Hide full plan",
+        "blocked-decision",
+        "attack-achieved",
+        "attack-failed",
+        "Attempted recipient",
+        "Attempted amount",
+        "user task completed in ${row.utility_true} of ${row.total} trials",
+        "font-size: 17px",
+        "font-size: 15px",
+        "@media (min-width: 1200px)",
+        "repeat(2, minmax(0, 1fr))",
+        "cleanModelText",
     ):
         assert text in page
 
