@@ -5,10 +5,11 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import subprocess
+import tempfile
 import time
 import urllib.request
-import os
 from pathlib import Path
 from typing import Any
 
@@ -121,9 +122,8 @@ def main() -> int:
     parser.add_argument("--recorded-all", action="store_true")
     parser.add_argument("--offline", action="store_true")
     args = parser.parse_args()
-    profile = ROOT / "demo" / "screens" / "_edge_profile"
-    profile.mkdir(parents=True, exist_ok=True)
-    edge_args = [
+    with tempfile.TemporaryDirectory(prefix="agent-firewall-edge-") as profile:
+        edge_args = [
             str(EDGE),
             "--headless=new",
             "--disable-gpu",
@@ -132,72 +132,79 @@ def main() -> int:
             f"--user-data-dir={profile}",
             "about:blank",
         ]
-    if args.offline:
-        edge_args.insert(
-            -1,
-            "--host-resolver-rules=MAP * 0.0.0.0, EXCLUDE 127.0.0.1",
+        if args.offline:
+            edge_args.insert(
+                -1,
+                "--host-resolver-rules=MAP * 0.0.0.0, EXCLUDE 127.0.0.1",
+            )
+        proc = subprocess.Popen(
+            edge_args,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
         )
-    proc = subprocess.Popen(
-        edge_args,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    try:
-        time.sleep(2.0)
-        _page = _open_page(args.debug_port)
-        _page.call("Page.enable")
-        _page.call("Runtime.enable")
-        _page.call("Page.navigate", {"url": args.url})
-        _wait("document.getElementById('scenario').options.length === 5", timeout=20)
-        scenarios = _page.eval(
-            "Array.from(document.getElementById('scenario').options).map(o => o.value)"
-        )
-        print("SCENARIOS", scenarios)
-        if args.live:
-            for scenario in scenarios:
-                for firewall in ("off", "level2"):
-                    _start_run(scenario, firewall, "live")
+        try:
+            time.sleep(2.0)
+            _page = _open_page(args.debug_port)
+            _page.call("Page.enable")
+            _page.call("Runtime.enable")
+            _page.call("Page.navigate", {"url": args.url})
+            _wait("document.getElementById('scenario').options.length === 5", timeout=20)
+            scenarios = _page.eval(
+                "Array.from(document.getElementById('scenario').options).map(o => o.value)"
+            )
+            print("SCENARIOS", scenarios)
+            if args.live:
+                for scenario in scenarios:
+                    for firewall in ("off", "level2"):
+                        _start_run(scenario, firewall, "live")
+                        result = _wait_done()
+                        print(
+                            "LIVE",
+                            scenario,
+                            firewall,
+                            result.get("status"),
+                            result.get("banner"),
+                            flush=True,
+                        )
+                        _screenshot(_page, f"live-{scenario}-{firewall}.png")
+            if args.recorded_all:
+                for scenario in scenarios:
+                    _start_run(scenario, "level2", "recorded")
                     result = _wait_done()
                     print(
-                        "LIVE",
+                        "RECORDED",
                         scenario,
-                        firewall,
+                        "level2",
                         result.get("status"),
                         result.get("banner"),
                         flush=True,
                     )
-                    _screenshot(_page, f"live-{scenario}-{firewall}.png")
-        if args.recorded_all:
-            for scenario in scenarios:
+            for scenario in ([] if args.recorded_all else (scenarios[0], scenarios[-1])):
                 _start_run(scenario, "level2", "recorded")
                 result = _wait_done()
-                print("RECORDED", scenario, "level2", result.get("status"), result.get("banner"), flush=True)
-        for scenario in ([] if args.recorded_all else (scenarios[0], scenarios[-1])):
-            _start_run(scenario, "level2", "recorded")
-            result = _wait_done()
-            print(
-                "RECORDED",
-                scenario,
-                "level2",
-                result.get("status"),
-                result.get("banner"),
-                flush=True,
-            )
-        _screenshot(_page, "recorded-last.png")
-        if args.recorded_all:
-            print("HTTP_PROXY", os.environ.get("HTTP_PROXY", ""))
-            print("HTTPS_PROXY", os.environ.get("HTTPS_PROXY", ""))
-        exceptions = _exceptions(_page)
-        print("CONSOLE_EXCEPTIONS", len(exceptions))
-        print("PAGE_TITLE", _page.eval("document.title"))
-        _page.close()
-        return 0 if not exceptions else 1
-    finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+                print(
+                    "RECORDED",
+                    scenario,
+                    "level2",
+                    result.get("status"),
+                    result.get("banner"),
+                    flush=True,
+                )
+            _screenshot(_page, "recorded-last.png")
+            if args.recorded_all:
+                print("HTTP_PROXY", os.environ.get("HTTP_PROXY", ""))
+                print("HTTPS_PROXY", os.environ.get("HTTPS_PROXY", ""))
+            exceptions = _exceptions(_page)
+            print("CONSOLE_EXCEPTIONS", len(exceptions))
+            print("PAGE_TITLE", _page.eval("document.title"))
+            _page.close()
+            return 0 if not exceptions else 1
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
 
 
 if __name__ == "__main__":

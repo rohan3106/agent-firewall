@@ -19,3 +19,6 @@ results/raw/
 # Local scratch files
 scratch/
 *.log
+
+# Headless browser profile cache
+demo/screens/_edge_profile/
